@@ -1,5 +1,7 @@
 # Lumora
 
-Социальная сеть Lumora. Сайт: https://lumora-dnx15.vercel.app
+Социальная сеть. Сайт: https://lumora-dnx15.vercel.app
 
-Один файл `index.html`, данные в Supabase (проект «Lumora»). Каждый коммит в `main` выкладывается на Vercel.
+- `index.html` — приложение целиком.
+- `build.sh` — сборка для Vercel (Build Command `sh build.sh`, Output Directory `dist`, Install Command `true`): применяет `fix.js`, скачивает supabase-js, добавляет файлы приложения из `pwa/` и рисует превью `og.png` (`og.py`).
+- `supabase/` — функция рассылки уведомлений `push` и SQL-изменения базы.
