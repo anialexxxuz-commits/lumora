@@ -1,7 +1,7 @@
 // Private per-conversation presence, typing and persisted read receipts.
 (function(){
  'use strict';
- let channel=null,conv=null,lastTyping=0,typingTimer=null,epoch=0,connecting=false;
+ let channel=null,conv=null,lastTyping=0,typingTimer=null,epoch=0,connecting=false,readsChannel=null,readsUser=null;
  const $=s=>document.querySelector(s);
  const ready=()=>typeof MYID!=='undefined'&&MYID&&typeof sb!=='undefined'&&sb;
  const uuid=s=>/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(s||'');
@@ -18,12 +18,38 @@
   L.forEach(m=>{if(m.f==='me'&&m.time<=Math.max(...other)&&!m.rd){m.rd=1;changed=true}});
   if(changed){save();const mine=L.filter(m=>m.f==='me');$('#msgs')?.querySelectorAll('.m.me .tick').forEach((node,i)=>{if(mine[i]?.rd)node.classList.add('rd')})}
  }
+ function syncReadEvent(row){
+  if(!ready()||!row||!row.conv_id)return;
+  const key=typeof KEYOF!=='undefined'?KEYOF[row.conv_id]:null;
+  if(!key)return;
+  const at=Date.parse(row.last_read_at)||0;
+  const L=S.chats[key]||[];
+  if(row.user_id===MYID){
+   let changed=false;
+   L.forEach(m=>{if(m.f!=='me'&&m.f!=='sys'&&m.time<=at&&m.u){delete m.u;changed=true}});
+   if(changed){S.lastRead[key]=Math.max(S.lastRead[key]||0,at);save();badges();if(V.v==='chats')render(1)}
+  }else{
+   let changed=false;
+   L.forEach(m=>{if(m.f==='me'&&m.time<=at&&!m.rd){m.rd=1;changed=true}});
+   if(changed){save();if(V.v==='chat'&&V.chat===key)updateReceipts(row.conv_id,key)}
+  }
+ }
+ function watchReads(){
+  if(!ready()||readsUser===MYID&&readsChannel)return;
+  if(readsChannel){const old=readsChannel;readsChannel=null;sb.removeChannel(old).catch(()=>{})}
+  readsUser=MYID;
+  const ch=sb.channel('nuo-read-sync-'+MYID)
+   .on('postgres_changes',{event:'*',schema:'public',table:'conversation_reads'},e=>syncReadEvent(e.new))
+   .subscribe();
+  readsChannel=ch;
+ }
  function leave(){
   epoch++;if(typingTimer)clearTimeout(typingTimer);typingTimer=null;
   if(channel){const c=channel;channel=null;if(ready())sb.removeChannel(c).catch(()=>{})}
   conv=null;typing('');
  }
  async function enter(){
+  if(ready())watchReads();
   if(!ready()||typeof V==='undefined'||V.v!=='chat'||!V.chat){if(channel)leave();return}
   if(!active()){
    if(connecting)return;
@@ -76,5 +102,5 @@
  document.addEventListener('visibilitychange',()=>{if(document.hidden)leave();else enter()});
  window.addEventListener('online',enter);
  window.addEventListener('offline',leave);
- window.NuoChatLive={enter,readCurrent,leave};
+ window.NuoChatLive={enter,readCurrent,leave,watchReads};
 })();
