@@ -1,7 +1,7 @@
 // Private per-conversation presence, typing and persisted read receipts.
 (function(){
  'use strict';
- let channel=null,conv=null,peer=null,lastTyping=0,typingTimer=null,epoch=0;
+ let channel=null,conv=null,lastTyping=0,typingTimer=null,epoch=0,connecting=false;
  const $=s=>document.querySelector(s);
  const ready=()=>typeof MYID!=='undefined'&&MYID&&typeof sb!=='undefined'&&sb;
  const uuid=s=>/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(s||'');
@@ -20,13 +20,22 @@
  }
  function leave(){
   epoch++;if(typingTimer)clearTimeout(typingTimer);typingTimer=null;
-  if(channel){const c=channel;channel=null;sb.removeChannel(c).catch(()=>{})}
+  if(channel){const c=channel;channel=null;if(ready())sb.removeChannel(c).catch(()=>{})}
   conv=null;peer=null;
  }
- function enter(){
-  if(!active()){if(channel)leave();return}
+ async function enter(){
+  if(!ready()||typeof V==='undefined'||V.v!=='chat'||!V.chat){if(channel)leave();return}
+  if(!active()){
+   if(connecting)return;
+   connecting=true;
+   const key=V.chat;
+   try{if(typeof convFor==='function')await convFor(key)}catch(e){console.warn('[Nuo] conversation unavailable',e)}
+   finally{connecting=false}
+   if(V.v==='chat'&&V.chat===key&&active())enter();
+   return;
+  }
   const id=CONV[V.chat],key=V.chat;
-  if(conv===id&&channel){receipt(id);return}
+  if(conv===id&&channel)return;
   leave();conv=id;const token=epoch;
   const ch=sb.channel('nuo-chat:'+id,{config:{private:true,presence:{key:MYID}}});
   channel=ch;
@@ -50,7 +59,6 @@
     setTimeout(()=>{if(token===epoch&&active()){leave();enter()}},4000);
    }
   });
-  receipt(id);updateReceipts(id,key);
  }
  function readCurrent(){
   if(!active())return;
