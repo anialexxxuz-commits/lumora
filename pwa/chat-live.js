@@ -54,7 +54,7 @@
    if(token!==epoch)return;
    if(status==='SUBSCRIBED'){
     await ch.track({online_at:new Date().toISOString()});
-    await receipt(id);updateReceipts(id,key);
+    await readCurrent();updateReceipts(id,key);
    }else if(['CHANNEL_ERROR','TIMED_OUT','CLOSED'].includes(status)){
     setTimeout(()=>{if(token===epoch&&active()){leave();enter()}},4000);
    }
