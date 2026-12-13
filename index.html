@@ -1942,9 +1942,34 @@ async function endCall(state){
 function nuoCallTimeout(c,ms,text){
  clearTimeout(c.deadline);c.deadline=setTimeout(()=>{if(CALL===c){toast(text);endCall('ended')}},ms)
 }
+function nuoMediaRetryable(e){return ['NotReadableError','TrackStartError','AbortError','OverconstrainedError','ConstraintNotSatisfiedError'].includes(e?.name)||/could not start (audio|video) source/i.test(e?.message||'')}
+function nuoMediaError(e){
+ if(['NotAllowedError','PermissionDeniedError','SecurityError'].includes(e?.name))return 'Разрешите микрофон и камеру в настройках Nuo. Проверьте доступ к микрофону в настройках Android.';
+ if(nuoMediaRetryable(e))return 'Не удалось запустить микрофон или камеру. Закройте запись, другие звонки и приложения, использующие микрофон. Проверьте системный доступ к микрофону и повторите вызов.';
+ if(['NotFoundError','DevicesNotFoundError'].includes(e?.name))return 'Микрофон или камера не найдены.';
+ return e?.message||'Ошибка подключения';
+}
+async function nuoAcquireCallMedia(c){
+ if(LV?.stream)throw Error('Завершите прямой эфир перед звонком');
+ if(REC||MO){closeSh();await new Promise(r=>setTimeout(r,300));if(CALL!==c)throw Error('Вызов завершён')}
+ const media=navigator.mediaDevices;
+ const capture=async constraints=>{
+  const stream=await media.getUserMedia(constraints);
+  if(CALL!==c){stream.getTracks().forEach(t=>t.stop());throw Error('Вызов завершён')}
+  if(!stream.getAudioTracks().some(t=>t.readyState==='live')){stream.getTracks().forEach(t=>t.stop());throw new DOMException('Could not start audio source','NotReadableError')}
+  return stream;
+ };
+ try{return await capture({audio:true,video:c.video?{facingMode:'user'}:false})}
+ catch(e){
+  if(CALL!==c||!nuoMediaRetryable(e))throw e;
+  nuoCallStatus(c,'Повторное подключение микрофона…');
+  await new Promise(r=>setTimeout(r,650));if(CALL!==c)throw Error('Вызов завершён');
+  return capture({audio:true,video:!!c.video});
+ }
+}
 async function nuoCallPeer(c){
  if(!window.RTCPeerConnection||!navigator.mediaDevices?.getUserMedia)throw Error('Камера или микрофон недоступны в этом браузере');
- const stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true},video:c.video?{facingMode:'user',width:{ideal:640},height:{ideal:480}}:false});
+ nuoCallStatus(c,'Подключение микрофона…');const stream=await nuoAcquireCallMedia(c);
  if(CALL!==c){stream.getTracks().forEach(t=>t.stop());throw Error('Вызов завершён')}
  c.stream=stream;
  const pc=new RTCPeerConnection({iceServers:[{urls:'stun:stun.l.google.com:19302'}]});c.pc=pc;
@@ -1976,12 +2001,13 @@ async function startCall(id,vid){
  if(!navigator.onLine){toast('Нет интернета');return}
  const c={id:crypto.randomUUID(),peer:id,video:!!vid,incoming:false,published:false};CALL=c;nuoCallUI(c);nuoCallTimeout(c,90000,'Вызов завершён по таймауту');
  try{
+  const pc=await nuoCallPeer(c);if(CALL!==c)return;
   const conv=await convFor(id);if(CALL!==c)return;
-  const pc=await nuoCallPeer(c),offer=await nuoGatherSDP(pc,await pc.createOffer());if(CALL!==c)return;
+  const offer=await nuoGatherSDP(pc,await pc.createOffer());if(CALL!==c)return;
   await q(sb.from('nuo_calls').insert({id:c.id,conv_id:conv,caller:MYID,callee:sid(id),video:c.video,offer}));
   c.published=true;if(CALL!==c){await nuoCallWrite(c,'ended');return}
   nuoCallStatus(c,'Ожидаем ответа…');nuoPollCalls();
- }catch(e){if(CALL===c){nuoCallCleanup(c);toast('Не удалось начать звонок: '+(e.message||'ошибка соединения'))}}
+ }catch(e){if(CALL===c){nuoCallCleanup(c);toast(nuoMediaError(e))}}
 }
 async function nuoAcceptCall(){
  const c=CALL;if(!c?.incoming||c.accepting)return;c.accepting=true;nuoCallUI(c);nuoCallTimeout(c,45000,'Не удалось соединиться');
@@ -1992,7 +2018,7 @@ async function nuoAcceptCall(){
   const result=await nuoCallWrite(c,'accepted',answer);if(!result)throw Error('Вызов уже завершён');
   if(CALL!==c){await nuoCallWrite(c,'ended');return}
   if(!c.connectedAt)nuoCallStatus(c,'Устанавливаем соединение…');
- }catch(e){if(CALL===c){toast('Не удалось принять звонок: '+(e.message||''));await endCall('ended')}}
+ }catch(e){if(CALL===c){toast(nuoMediaError(e));await endCall('ended')}}
 }
 const nuoSeenCalls=new Set();
 async function nuoCallRow(r){
