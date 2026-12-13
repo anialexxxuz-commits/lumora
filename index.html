@@ -1082,7 +1082,7 @@ document.addEventListener('click',async e=>{const t=e.target.closest('[data-a]')
  case 'saveprof':{const n=$('#epn').value.trim(),h=$('#eph').value.trim().replace(/^@/,'').replace(/[^\w.]/g,'').toLowerCase();if(!n||!h){toast('Имя и имя пользователя обязательны');break}
   Object.assign(S.me,{name:n,handle:h,bio:$('#epb').value.trim(),img:ep.img,h:ep.h});if(S.settings.biz)S.me.biz={cat:$('#epc').value.trim(),phone:$('#epp').value.trim(),addr:$('#epa').value.trim()};save();closeSh();render(1);if(await API.profile())toast('Профиль обновлён');break}
  case 'close':closeSh();break;
- case 'logout':try{await sb.auth.signOut()}catch(_){}location.reload();break;
+ case 'logout':window.NuoChatLive?.leave();window.NuoChatLive?.stopReads();try{await sb.auth.signOut()}catch(_){}location.reload();break;
  case 'aumode':AU.mode=AU.mode==='up'?'in':'up';authUI();break;
  case 'aureset':{const em=($('#aue')?.value||'').trim();if(!em){authUI('Введите почту, и мы пришлём ссылку для смены пароля');break}const {error}=await sb.auth.resetPasswordForEmail(em,{redirectTo:location.origin});AU.em=em;authUI(error?trErr(error.message):'Письмо со ссылкой для смены пароля отправлено на '+em);break}
  case 'creply':CRP=+t.dataset.i;{const c=$('#crp');c.hidden=false;c.innerHTML=`Ответ для ${esc(t.dataset.n)} <button data-a="crx" aria-label="Отменить ответ">${ic('x',16)}</button>`}$('#cmi').focus();break;
