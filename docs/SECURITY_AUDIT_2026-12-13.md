@@ -1,0 +1,22 @@
+# Nuo security & reliability audit — 2026-12-13
+
+## Confirmed findings
+- **P0**: `drop_push` was a SECURITY DEFINER function callable by anonymous users and deleted by endpoint alone. This branch adds an authenticated owner check.
+- **P1**: `save_push` could overwrite the owner of an existing endpoint. This branch blocks cross-account ownership changes.
+- **P1**: The frontend `report` action only displays a success toast; no report is submitted. Implement a server-side reports table, RLS, moderation workflow, and only show success after a successful write.
+- **P1**: The app is mostly in one `index.html`; plan a staged extraction with tests before replacing the rendering architecture.
+- **P1**: `fix.js` performs fragile string-based build transformations; add assertions and reproducible build checks.
+- **P2**: Wallet top-ups and checkout are demo-only; never advertise them as real payment features.
+- **P2**: PWA assets retain Lumora naming. Rename only after verifying all cache, icon and manifest paths.
+
+## Manual deployment / verification
+1. Back up the Supabase database before applying SQL.
+2. Apply `supabase/migrations/20261213_push_security.sql` through a reviewed migration process.
+3. Test as anonymous: `drop_push` must fail.
+4. Test as user A: deleting user B's endpoint must not delete anything.
+5. Test as user A: own endpoint can be removed; own endpoint can be saved/updated.
+6. Test as user B: attempting to take over A's endpoint must fail.
+7. Test sign-out/re-subscription flows on two devices; verify stale subscriptions can be removed by their original owner.
+8. Check deployment logs and push delivery. Roll back via reviewed SQL if necessary.
+
+No production database migration or deployment is performed by this PR.
