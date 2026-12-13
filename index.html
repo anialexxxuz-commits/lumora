@@ -1006,18 +1006,23 @@ document.addEventListener('pointerdown',e=>{
 function setupReels(){
  RIO?.disconnect();
  const vs=[...document.querySelectorAll('.reel video')];
- vs.forEach(async v=>{
-  let u=null;
-  try{u=await getBlob(v.dataset.vid)}catch(e){}
-  if(!v.isConnected||V.v!=='reels')return;
-  if(u){v.muted=false;v.defaultMuted=false;v.volume=1;v.src=u;v.load();if(S.settings.autoplay&&document.visibilityState==='visible'&&v.closest('.reel')?.getBoundingClientRect().top<innerHeight*.65)v.play().catch(()=>{v.dataset.soundBlocked='1';v.muted=true;v.play().catch(()=>{v.dataset.soundBlocked='1';syncReelSound(v)});syncReelSound(v)})}
-  else{const b=document.createElement('div');b.className='bgart';b.innerHTML=art(7,1);v.replaceWith(b)}
- });
+ const load=async v=>{
+ if(v.dataset.loading||v.getAttribute('src'))return;
+ v.dataset.loading='1';
+ try{const raw=v.dataset.vid;const u=/^https:\/\//i.test(raw)?raw:await getBlob(raw);
+ if(!v.isConnected||V.v!=='reels')return;
+ if(!u)throw Error('video unavailable');
+ v.preload='auto';v.src=u;
+ }catch(e){delete v.dataset.loading;return}
+ };
+ const play=async v=>{await load(v);if(!v.isConnected||!v.dataset.active||!S.settings.autoplay||document.hidden)return;
+ try{await v.play()}catch(e){if(!v.dataset.active)return;v.muted=true;v.dataset.soundBlocked='1';syncReelSound(v);v.play().catch(()=>{})}};
  RIO=new IntersectionObserver(es=>es.forEach(e=>{
-  const v=e.target;
-  if(e.isIntersecting&&S.settings.autoplay&&document.visibilityState==='visible'&&v.isConnected)v.play().catch(()=>{});
-  else v.pause();
+ const v=e.target;
+ if(e.isIntersecting){v.dataset.active='1';play(v);const i=vs.indexOf(v);if(vs[i+1])load(vs[i+1]);}
+ else{delete v.dataset.active;v.pause()}
  }),{threshold:.6});
+ if(vs[0])load(vs[0]);
  vs.forEach(v=>{
   RIO.observe(v);syncReelSound(v);
   const section=v.closest('.reel'),bar=section?.querySelector('.rbar i');
