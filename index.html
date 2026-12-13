@@ -1753,11 +1753,28 @@ async function start(user){if(STARTED)return;STARTED=1;MYID=user.id;EMAIL=user.e
  $('#boot').classList.add('open');try{await loadAll()}catch(e){fail(e,'Не удалось загрузить данные')}$('#boot').classList.remove('open');$('#auth').classList.remove('open');$('#auth').innerHTML='';
  applySet();Object.assign(V,{v:'feed',tab:S.following.length?'fol':'for',prof:'me'});render();if(S.lang!=='ru')tr(document.body);realtime();window.NuoChatLive?.watchReads();if(!S.onb)onboarding()}
 applySet();render();
-sb=window.supabase?.createClient(SBURL,SBKEY);
+sb=window.supabase?.createClient(SBURL,SBKEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
 if(!sb){$('#boot').classList.remove('open');toast('Не удалось загрузить Nuo. Проверьте интернет и обновите страницу.')}else{
  $('#boot').classList.add('open');
- sb.auth.getSession().then(({data})=>{$('#boot').classList.remove('open');if(data.session)start(data.session.user);else authUI()}).catch(()=>{$('#boot').classList.remove('open');authUI('Нет связи с сервером. Проверьте интернет.')});
- sb.auth.onAuthStateChange((ev,ses)=>{if(ev==='SIGNED_IN'&&ses)start(ses.user);if(ev==='PASSWORD_RECOVERY')setTimeout(pwSheet,600)})}
+ let restoring=false;
+ async function restoreSession(){
+ if(restoring||STARTED)return;restoring=true;
+ try{
+ const {data,error}=await sb.auth.getSession();
+ if(error)throw error;
+ $('#boot').classList.remove('open');
+ if(data.session){await start(data.session.user);return}
+ authUI();
+ }catch(e){
+ $('#boot').classList.remove('open');
+ authUI('Не удалось восстановить сессию. Проверьте интернет и повторите попытку.');
+ const box=$('#auth .obc');if(box){const retry=document.createElement('button');retry.className='btn w';retry.textContent='Повторить подключение';retry.onclick=restoreSession;box.appendChild(retry)}
+ }finally{restoring=false}
+ }
+ window.addEventListener('online',restoreSession);
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden){sb.auth.startAutoRefresh();if(!STARTED)restoreSession()}else sb.auth.stopAutoRefresh()});
+ restoreSession();
+ sb.auth.onAuthStateChange((ev,ses)=>{if((ev==='SIGNED_IN'||ev==='INITIAL_SESSION')&&ses)setTimeout(()=>start(ses.user),0);if(ev==='PASSWORD_RECOVERY')setTimeout(pwSheet,600)})}
 }
 </script>
 </body>
