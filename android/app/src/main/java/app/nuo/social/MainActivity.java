@@ -11,7 +11,9 @@ public class MainActivity extends Activity {
  @Override public void onPermissionRequest(PermissionRequest r){runOnUiThread(()->requestWebMedia(r));}
  @Override public void onPermissionRequestCanceled(PermissionRequest r){runOnUiThread(()->{if(mediaRequest==r)mediaRequest=null;});}
  @Override public boolean onShowFileChooser(WebView v,ValueCallback<Uri[]> cb,FileChooserParams p){if(chooser!=null)chooser.onReceiveValue(null);chooser=cb;try{startActivityForResult(p.createIntent(),42);return true;}catch(Exception e){chooser=null;cb.onReceiveValue(null);return true;}}});
- web.loadUrl(HOME);}
+ web.loadUrl(getIntent().getBooleanExtra("nuo_incoming",false)?HOME+"?incoming=1":HOME);}
+ @Override protected void onNewIntent(Intent intent){super.onNewIntent(intent);setIntent(intent);if(web==null)return;if(intent.getBooleanExtra("nuo_incoming",false)){Uri current=Uri.parse(web.getUrl()==null?"":web.getUrl());if(trustedOrigin(current)){web.evaluateJavascript("if(typeof nuoPollCalls==='function')nuoPollCalls()",null);}else web.loadUrl(HOME+"?incoming=1");}}
+
  private void tryBackup(WebView v,Uri failed){if(!backupUsed&&trustedOrigin(failed)&&Uri.parse(HOME).getHost().equals(failed.getHost())&&("/".equals(failed.getPath())||"/index.html".equals(failed.getPath())||failed.getPath()==null||failed.getPath().isEmpty())){backupUsed=true;v.loadUrl(BACKUP);}}
  private boolean trustedOrigin(Uri u){return u!=null&&"https".equals(u.getScheme())&&(Uri.parse(HOME).getHost().equals(u.getHost())||Uri.parse(BACKUP).getHost().equals(u.getHost()))&&(u.getPort()==-1||u.getPort()==443);}
  private String nativePermission(String resource){if(PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(resource))return Manifest.permission.RECORD_AUDIO;if(PermissionRequest.RESOURCE_VIDEO_CAPTURE.equals(resource))return Manifest.permission.CAMERA;return null;}
