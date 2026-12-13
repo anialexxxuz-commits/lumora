@@ -19,6 +19,30 @@ input,textarea{font:inherit;font-size:16px;color:var(--ink)}
 .ic{display:block;flex:none}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
+<style>
+/* Nuo Hybrid motion: compositor-friendly, scoped and reduced-motion aware */
+@keyframes nuoEnter{from{opacity:.35;transform:translate3d(0,9px,0)}to{opacity:1;transform:translate3d(0,0,0)}}
+@keyframes nuoBubble{from{opacity:.35;transform:translate3d(0,7px,0) scale(.985)}to{opacity:1;transform:translate3d(0,0,0) scale(1)}}
+@keyframes nuoPop{0%{transform:scale(.91)}65%{transform:scale(1.07)}100%{transform:scale(1)}}
+@keyframes nuoGlow{0%,100%{filter:brightness(1)}50%{filter:brightness(1.18)}}
+#view.nuo-enter{animation:nuoEnter 240ms cubic-bezier(.2,.8,.2,1) both}
+#view.nuo-enter.full{animation-duration:190ms}
+#view.nuo-enter .pname .vf{animation:nuoPop 340ms cubic-bezier(.2,.8,.2,1)}
+#view.nuo-enter .reel .rcap,#view.nuo-enter .reel .rside{animation:nuoEnter 320ms ease-out both}
+#view.nuo-enter .reel .rside{animation-delay:65ms}
+#view.nuo-enter .nrow{animation:nuoEnter 200ms ease-out both}
+#view.nuo-enter .nrow:nth-of-type(2){animation-delay:35ms}
+#view.nuo-enter .nrow:nth-of-type(3){animation-delay:65ms}
+#view.nuo-enter .m:last-child{animation:nuoBubble 220ms cubic-bezier(.2,.8,.2,1) both}
+#nav button:active,.btn:active,.rside button:active{transform:scale(.94);transition:transform 120ms ease-out}
+#nav button.on svg{animation:nuoPop 260ms ease-out}
+#view .tick.rd{transition:color 220ms ease-out}
+#view .pname .vf{transform-origin:center}
+@media(prefers-reduced-motion:reduce){
+ #view.nuo-enter,#view.nuo-enter *,#nav button.on svg{animation:none!important}
+ #nav button:active,.btn:active,.rside button:active{transform:none!important;transition:none!important}
+}
+</style>
 </head>
 <body>
 <style>
@@ -1013,7 +1037,7 @@ function render(keep){const v=V.v,el=$('#view');if(!$('#av').classList.contains(
  if(v==='chat'){queueMicrotask(()=>window.NuoChatLive?.enter());const ms=$('#msgs');ms.scrollTop=ms.scrollHeight;const ci=$('#ci');ci.oninput=()=>{const e=!ci.value.trim();$('#csend').hidden=e;$('#cf [data-a=rec]').hidden=!e};$('#cimg').onchange=e=>readImg(e.target.files[0],u=>pushMsg({img:u}));$('#csi').oninput=e=>{const q=e.target.value.toLowerCase();document.querySelectorAll('#msgs .m').forEach(x=>x.hidden=!!q&&!x.textContent.toLowerCase().includes(q))}}
  hyd();if(v==='map'){const w=$('.mapw');if(w)w.scrollLeft=w.scrollWidth*.68-w.clientWidth/2}
  if(v==='search'){const i=$('#sq');i.oninput=()=>{V.q=i.value;$('#sres').innerHTML=sres()}}}
-function go(v,o={}){Object.assign(V,{v},o);closeSh();render();if(v==='chat')window.NuoChatLive?.readCurrent()}
+function go(v,o={}){const previous=V.v;Object.assign(V,{v},o);closeSh();render();if(previous!==v&&!window.matchMedia('(prefers-reduced-motion: reduce)').matches){const view=$('#view');view.classList.remove('nuo-enter');void view.offsetWidth;view.classList.add('nuo-enter')}if(v==='chat')window.NuoChatLive?.readCurrent()}
 
 /* ---------- sheet ---------- */
 function openSh(h){$('#shc').innerHTML=h;$('#sh').classList.add('open');document.body.style.overflow='hidden'}
