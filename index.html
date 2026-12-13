@@ -1068,7 +1068,7 @@ function go(v,o={}){const previous=V.v;Object.assign(V,{v},o);closeSh();render()
   cancel();
   if(e.touches.length!==1||overlay())return;
   const target=e.target;
-  if(!target.closest('#view')||target.closest(blocked))return;
+  if(!target.closest('#view')||(target.closest(blocked)&&!(V.v==='reels'&&target.closest('.reel .media'))))return;
   const scroller=target.closest('[style*="overflow-x"],[style*="overflow: auto"],[style*="overflow:auto"],[class*="scroll"]');
   if(scroller&&scroller.scrollWidth>scroller.clientWidth+8)return;
   const t=e.touches[0],view=V.v;
