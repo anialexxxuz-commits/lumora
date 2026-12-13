@@ -1078,7 +1078,10 @@ function newGroup(){gh=14;openSh(`<h4>Новое созвездие</h4><div cla
 let AQ=[],AI=0,AT;
 function aura(id){AQ=Object.keys(S.auras).filter(k=>(k!=='me'||Date.now()-S.auras.me.time<d)&&!S.blocked.includes(k)).map(k=>({u:k,a:S.auras[k]}));AI=Math.max(0,AQ.findIndex(x=>x.u===id));$('#av').classList.add('open');showAura()}
 function openHL(uid,i){const h=U(uid).hl?.[i];if(!h||!h.items.length)return;AQ=h.items.map(a=>({u:uid,a,hl:h.name}));AI=0;$('#av').classList.add('open');showAura()}
-function showAura(){clearTimeout(AT);if(AI<0)AI=0;if(AI>=AQ.length)return closeAura();const Q=AQ[AI],id=Q.u,a=Q.a,u=U(id);
+let AURA_PAUSED=false,AURA_REMAINING=4500,AURA_STARTED=0;
+function pauseAura(){if(!$('#av').classList.contains('open')||AURA_PAUSED)return;AURA_PAUSED=true;AURA_REMAINING=Math.max(100,4500-(Date.now()-AURA_STARTED));clearTimeout(AT);const bar=$('#av .run b');if(bar)bar.style.animationPlayState='paused'}
+function resumeAura(){if(!AURA_PAUSED||!$('#av').classList.contains('open'))return;AURA_PAUSED=false;AURA_STARTED=Date.now()-(4500-AURA_REMAINING);const bar=$('#av .run b');if(bar)bar.style.animationPlayState='running';clearTimeout(AT);AT=setTimeout(()=>{AI++;showAura()},AURA_REMAINING)}
+function showAura(){clearTimeout(AT);AURA_PAUSED=false;AURA_REMAINING=4500;AURA_STARTED=Date.now();if(AI<0)AI=0;if(AI>=AQ.length)return closeAura();const Q=AQ[AI],id=Q.u,a=Q.a,u=U(id);
  if(!Q.hl&&!S.seen.includes(id)){S.seen.push(id);save()}stopMus();if(a.music!=null)playMus(a.music);
  $('#avw').innerHTML=`<div class="art" style="${a.bg&&!a.img?'background:'+a.bg:''}">${a.img?`<img src="${esc(a.img)}" alt="">`:a.bg?'':art(a.seed,1)}</div><div class="bars">${AQ.map((_,i)=>`<i class="${i<AI?'done':i===AI?'run':''}"><b></b></i>`).join('')}</div>
  <div class="ah">${av(id,36)}<span>${esc(u.name)}<small>${Q.hl?esc(Q.hl):a.time?ago(a.time):'2 ч'}</small>${a.music!=null&&MUS[a.music]?`<em class="amus">${ic('music',12,2.4)} ${esc(MUS[a.music][0])}</em>`:''}</span><button data-a="aclose" aria-label="Закрыть">${ic('x',26,2.4)}</button></div>
@@ -1086,9 +1089,12 @@ function showAura(){clearTimeout(AT);if(AI<0)AI=0;if(AI>=AQ.length)return closeA
  <div class="atxt" style="${a.font!=null?fst(a.font)+';':''}${a.col?'color:'+a.col:''}"><span class="amood" style="color:#fff">${a.mood}</span><br>${esc(a.t)}${a.poll?apoll(id,a):''}</div>
  ${id!=='me'&&!Q.hl?`<form class="arep" id="arf" data-u="${id}"><input id="ari" placeholder="Ответить ${esc(u.name.split(' ')[0])}…" autocomplete="off"><button data-a="alike" type="button" aria-label="Искра">${ic('spark',22)}</button></form>`:''}`;
  AT=setTimeout(()=>{AI++;showAura()},4500);
- const i=$('#ari');if(i)i.onfocus=()=>{clearTimeout(AT);document.querySelector('#av .run b').style.animationPlayState='paused'}}
-function closeAura(){clearTimeout(AT);stopMus();$('#av').classList.remove('open');if(V.v==='feed')render(1)}
+ const i=$('#ari');if(i){i.onfocus=pauseAura;i.onblur=resumeAura}
+function closeAura(){AURA_PAUSED=false;clearTimeout(AT);stopMus();$('#av').classList.remove('open');if(V.v==='feed')render(1)}
 
+document.addEventListener('visibilitychange',()=>{if(document.hidden)pauseAura();else resumeAura()});
+document.addEventListener('pointerdown',e=>{if(e.target.closest('#av .tapl,#av .tapr'))pauseAura()});
+document.addEventListener('pointerup',e=>{if(e.target.closest('#av .tapl,#av .tapr'))resumeAura()});
 /* ---------- actions ---------- */
 function like(p,el,force){if(force&&p.liked)return;p.liked=!p.liked;p.likes+=p.liked?1:-1;save();API.like(p);
  const b=el.closest('[data-id]').querySelector('[data-a=like]');if(b){b.classList.toggle('on',p.liked);b.classList.add('pop');b.querySelector('span:last-child').textContent=fmt(p.likes)}}
