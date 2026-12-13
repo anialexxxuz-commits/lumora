@@ -1409,7 +1409,7 @@ function mapComments(p,co){p.comments=[];co.sort((a,b)=>Date.parse(a.created_at)
 async function loadAll(){
  const [pr,fo,po,au,gr,gm,bl,cf,no,cm,sv]=await Promise.all([q(sb.from('profiles').select('*').limit(2000)),q(sb.from('follows').select('*').limit(10000)),q(sb.from('posts').select('*').order('publish_at',{ascending:false}).limit(400)),q(sb.from('auras').select('*').order('created_at',{ascending:true}).limit(500)),q(sb.from('groups').select('*').limit(500)),q(sb.from('group_members').select('*').limit(10000)),q(sb.from('blocks').select('*')),q(sb.from('close_friends').select('*')),q(sb.from('notifications').select('*').order('created_at',{ascending:false}).limit(100)),q(sb.from('conversation_members').select('conv_id,user_id').limit(5000)),q(sb.from('saved').select('*'))]);
  const ids=po.map(x=>x.id),convIds=[...new Set(cm.filter(x=>x.user_id===MYID).map(x=>x.conv_id))];
- const [lk,rp,co,pv,cv,ms]=await Promise.all([inChunks('likes','post_id',ids,'post_id,user_id'),inChunks('reposts','post_id',ids,'post_id,user_id,created_at'),inChunks('comments','post_id',ids),inChunks('poll_votes','post_id',ids),inChunks('conversations','id',convIds),inChunks('messages','conv_id',convIds)]);
+ const [lk,rp,co,pv,cv,ms,reads]=await Promise.all([inChunks('likes','post_id',ids,'post_id,user_id'),inChunks('reposts','post_id',ids,'post_id,user_id,created_at'),inChunks('comments','post_id',ids),inChunks('poll_votes','post_id',ids),inChunks('conversations','id',convIds),inChunks('messages','conv_id',convIds),inChunks('conversation_reads','conv_id',convIds,'conv_id,user_id,last_read_at')]);
  const fol={},ing={};fo.forEach(f=>{if(f.status==='accepted'){fol[f.following]=(fol[f.following]||0)+1;ing[f.follower]=(ing[f.follower]||0)+1}});
  const mp=x=>({id:cid(x.id),name:x.name||x.handle,handle:x.handle,bio:x.bio||'',h:x.hue,img:x.avatar_url||'',verified:x.verified,priv:x.private,fol:fol[x.id]||0,ing:ing[x.id]||0,biz:x.extra?.biz,pinned:x.extra?.pinned,hl:x.extra?.hl||[],shop:x.extra?.shop||[]});
  const users={};let me=null;pr.forEach(x=>{if(x.id===MYID)me=mp(x);else users[x.id]=mp(x)});
@@ -1431,7 +1431,13 @@ async function loadAll(){
  const mem={};cm.forEach(x=>(mem[x.conv_id]=mem[x.conv_id]||[]).push(x.user_id));
  const chats={},gch={};cv.forEach(c=>{const others=(mem[c.id]||[]).filter(u=>u!==MYID);let key;if(c.is_group){key='gc_'+c.id;gch[key]={id:key,name:c.name||'Группа',handle:'группа',h:c.hue,members:others.map(cid)}}else{if(!others[0])return;key=cid(others[0])}CONV[key]=c.id;KEYOF[c.id]=key;chats[key]=[]});
  ms.sort((a,b)=>Date.parse(a.created_at)-Date.parse(b.created_at)).forEach(x=>{const key=KEYOF[x.conv_id];if(key&&chats[key])chats[key].push(mapMsg(x,key))});
- Object.values(chats).forEach(markRead);
+ const readByConv={};
+ reads.forEach(r=>{(readByConv[r.conv_id]??={})[r.user_id]=Date.parse(r.last_read_at)||0});
+ Object.entries(chats).forEach(([key,L])=>{
+  const conv=CONV[key],state=readByConv[conv]||{};
+  const ownRead=state[MYID]||0,otherRead=Math.max(0,...Object.entries(state).filter(([uid])=>uid!==MYID).map(([,at])=>at));
+  L.forEach(m=>{if(m.f==='me'){m.rd=!!otherRead&&m.time<=otherRead;delete m.u}else if(m.f!=='sys'){if(m.time>ownRead)m.u=1;else delete m.u}});
+ });
  Object.keys(S.chats).forEach(k=>{if(!chats[k]&&!S.chats[k]?.some(x=>x.f!=='sys'))chats[k]=S.chats[k]});
  S.chats=chats;S.gchats=gch}
 async function convFor(key){if(CONV[key])return CONV[key];if(key.startsWith('gc_'))return key.slice(3);const id=await q(sb.rpc('start_dm',{other:sid(key)}));CONV[key]=id;KEYOF[id]=key;return id}
@@ -1490,8 +1496,8 @@ function realtime(){
 window.addEventListener('online',()=>{if(MYID)realtime()});
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&MYID&&(!RTCH||RTCH.state!=='joined'))realtime()});
 async function onMsg(r){if(r.sender===MYID)return;let key=KEYOF[r.conv_id];if(!key){try{await loadAll()}catch(e){return}key=KEYOF[r.conv_id];if(!key)return}
- const L=S.chats[key]=S.chats[key]||[];if(L.some(x=>x.id===r.id)){badges();if(V.v==='chats')render(1);return}const m=mapMsg(r,key),here=V.v==='chat'&&V.chat===key;if(here){delete m.u;S.lastRead[key]=Date.now()}L.push(m);L.forEach(x=>{if(x.f==='me')x.rd=1});save();
- if(here){window.NuoChatLive?.readCurrent();const ms=$('#msgs');if(ms){ms.querySelector('.empty')?.remove();ms.insertAdjacentHTML('beforeend',msgHTML(m,L.length-1));ms.querySelectorAll('.tick').forEach(x=>x.classList.add('rd'));ms.scrollTop=ms.scrollHeight;hyd()}}else{badges();if(V.v==='chats')render(1);if(S.settings.nMsg)toast('Новое сообщение от '+U(m.f).name)}}
+ const L=S.chats[key]=S.chats[key]||[];if(L.some(x=>x.id===r.id)){badges();if(V.v==='chats')render(1);return}const m=mapMsg(r,key),here=V.v==='chat'&&V.chat===key;if(here){delete m.u;S.lastRead[key]=Date.now()}L.push(m);save();
+ if(here){window.NuoChatLive?.readCurrent();const ms=$('#msgs');if(ms){ms.querySelector('.empty')?.remove();ms.insertAdjacentHTML('beforeend',msgHTML(m,L.length-1));ms.scrollTop=ms.scrollHeight;hyd()}}else{badges();if(V.v==='chats')render(1);if(S.settings.nMsg)toast('Новое сообщение от '+U(m.f).name)}}
 function onNotif(n){if(!n.actor)return;const x={id:n.id,k:n.kind,u:cid(n.actor),p:n.post_id||undefined,t:n.text||undefined,time:Date.parse(n.created_at),n:1};if(S.notifs.some(y=>y.id===x.id))return;S.notifs.unshift(x);const pp=x.p&&findP(x.p);if(pp){if(x.k==='like')pp.likes++;if(x.k==='rep')pp.reposts++;if(x.k==='cmt')refreshComments(pp)}if(x.k==='fol')S.me.fol++;badges();const on={like:'nLike',cmt:'nCmt',fol:'nFol',rep:'nLike'}[x.k];if(!on||S.settings[on])toast(U(x.u).name+' '+(NK[x.k]?.[0]||''));if(V.v==='notifs')render(1)}
 async function refreshComments(pp){try{mapComments(pp,await q(sb.from('comments').select('*').eq('post_id',pp.id)))}catch(e){}}
 function onPost(r){if(r.author===MYID||findP(r.id)||!S.users[r.author])return;const pp=mapPost(r);if(!vis(pp))return;(r.kind==='reel'?S.reels:S.posts).unshift(pp);if(V.v==='feed'&&scrollY<200&&!$('#sh').classList.contains('open'))render(1);else if(V.v==='feed')toast('Новый пост от '+U(pp.u).name)}
