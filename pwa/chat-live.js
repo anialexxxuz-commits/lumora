@@ -96,6 +96,7 @@
    return;
   }
   const id=CONV[V.chat],key=V.chat;
+  readCurrent();
   if(conv===id&&channel)return;
   leave();conv=id;const token=epoch;
   const ch=sb.channel('nuo-chat:'+id,{config:{private:true,presence:{key:MYID}}});
@@ -124,6 +125,8 @@
  async function readCurrent(){
   if(!active())return;
   const id=CONV[V.chat];if(!await receipt(id))return;
+  if(typeof SERVER_UNREAD!=='undefined')SERVER_UNREAD[id]=0;
+  if(typeof badges==='function')badges();
   if(channel&&conv===id)channel.send({type:'broadcast',event:'read',payload:{user:MYID}}).catch(()=>{});
  }
  document.addEventListener('input',e=>{
