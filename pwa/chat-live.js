@@ -18,6 +18,19 @@
   L.forEach(m=>{if(m.f==='me'&&m.time<=Math.max(...other)&&!m.rd){m.rd=1;changed=true}});
   if(changed){save();const mine=L.filter(m=>m.f==='me');$('#msgs')?.querySelectorAll('.m.me .tick').forEach((node,i)=>{if(mine[i]?.rd)node.classList.add('rd')})}
  }
+ async function refreshUnreadCounts(){
+  if(!ready()||typeof SERVER_UNREAD==='undefined')return;
+  const user=MYID;
+  try{
+   const {data,error}=await sb.rpc('my_conversation_unread_counts');
+   if(error||MYID!==user||!data)return;
+   const counts=Object.fromEntries(data.map(row=>[row.conv_id,Number(row.unread_count)||0]));
+   if(typeof V!=='undefined'&&V.v==='chat'&&CONV[V.chat])counts[CONV[V.chat]]=0;
+   SERVER_UNREAD=counts;
+   if(typeof badges==='function')badges();
+   if(typeof V!=='undefined'&&V.v==='chats'&&typeof render==='function')render(1);
+  }catch(e){console.warn('[Nuo] unread sync',e)}
+ }
  function syncReadEvent(row){
   if(!ready()||!row||!row.conv_id)return;
   const key=typeof KEYOF!=='undefined'?KEYOF[row.conv_id]:null;
@@ -27,7 +40,9 @@
   if(row.user_id===MYID){
    let changed=false;
    L.forEach(m=>{if(m.f!=='me'&&m.f!=='sys'&&m.time<=at&&m.u){delete m.u;changed=true}});
-   if(changed){S.lastRead[key]=Math.max(S.lastRead[key]||0,at);save();badges();if(V.v==='chats')render(1)}
+   S.lastRead[key]=Math.max(S.lastRead[key]||0,at);
+   if(changed)save();
+   refreshUnreadCounts();
   }else{
    let changed=false;
    L.forEach(m=>{if(m.f==='me'&&m.time<=at&&!m.rd){m.rd=1;changed=true}});
