@@ -1,0 +1,18 @@
+{
+  "id": "/",
+  "name": "Nuo",
+  "short_name": "Nuo",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#315cf5",
+  "icons": [
+    {
+      "src": "/nuo-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
