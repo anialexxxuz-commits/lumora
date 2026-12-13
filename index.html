@@ -941,7 +941,7 @@ const prev=l=>l.p?'Пост':l.img?'Фото':l.voice?'Голосовое соо
 const fdur=x=>Math.floor(x/60)+':'+String(Math.floor(x%60)).padStart(2,'0');
 const voiceHTML=v=>`<span class="voice"><button data-a="vplay" aria-label="Слушать">${ic('play',16,2.4)}</button><span class="wave">${Array.from({length:22},(_,i)=>`<i style="height:${4+((v.k.charCodeAt(i%v.k.length)*7+i*13)%16)}px"></i>`).join('')}</span><span>${fdur(v.dur||0)}</span><audio data-blob="${esc(v.k)}" preload="metadata"></audio></span>`;
 function msgHTML(x,i){if(x.f==='sys')return `<div class="sys">${esc(x.t)}</div>`;const p=x.p&&findP(x.p),gc=V.chat?.startsWith('gc_')&&x.f!=='me';
- return `<div class="m ${x.f==='me'?'me':''} ${x.stk?'stk':''}" data-a="msg" data-i="${i}">${x.fwd?`<em class="fwd">${ic('fwd',12,2.4)} Переслано</em>`:''}${gc?`<em class="mfrom" style="color:hsl(${U(x.f).h} 70% 45%)">${esc(U(x.f).name)}</em>`:''}${p?`<span class="shp" data-a="open" data-id="${p.id}">${p.noart&&!p.img&&!p.imgs?.length?'':media(p)}<span>${esc(U(p.u).name)}: ${esc((p.text||'').slice(0,60))}</span></span>`:''}${x.img?`<img class="mimg" src="${esc(x.img)}" alt="">`:''}${x.voice?voiceHTML(x.voice):''}${x.stk?`<span class="sk">${esc(x.stk)}</span>`:x.t?esc(x.t):''}<time>${clock(x.time)}${x.f==='me'?`<span class="tick ${x.rd?'rd':''}" title="${x.rd?'Прочитано':'Отправлено'}" aria-label="${x.rd?'Прочитано':'Отправлено'}">${x.rd?'✓✓':'✓'}</span>`:''}</time>${x.re?`<span class="mre">${esc(x.re)}</span>`:''}${x.f==='me'&&x.sendFailed?`<button type="button" class="btn ghost" data-a="retrymsg" data-i="${i}" style="font-size:12px;padding:4px 8px">Не отправлено · Повторить</button>`:''}</div>`}
+ return `<div class="m ${x.f==='me'?'me':''} ${x.stk?'stk':''}" data-a="msg" data-i="${i}">${x.fwd?`<em class="fwd">${ic('fwd',12,2.4)} Переслано</em>`:''}${gc?`<em class="mfrom" style="color:hsl(${U(x.f).h} 70% 45%)">${esc(U(x.f).name)}</em>`:''}${p?`<span class="shp" data-a="open" data-id="${p.id}">${p.noart&&!p.img&&!p.imgs?.length?'':media(p)}<span>${esc(U(p.u).name)}: ${esc((p.text||'').slice(0,60))}</span></span>`:''}${x.img?`<img class="mimg" src="${esc(x.img)}" alt="">`:''}${x.voice?voiceHTML(x.voice):''}${x.stk?`<span class="sk">${esc(x.stk)}</span>`:x.t?esc(x.t):''}<time>${clock(x.time)}${x.f==='me'?`<span class="tick ${x.rd&&!x.pending?'rd':''}" title="${x.sendFailed?'Не отправлено':x.pending?'Отправляется':x.rd?'Прочитано':'Отправлено'}" aria-label="${x.sendFailed?'Не отправлено':x.pending?'Отправляется':x.rd?'Прочитано':'Отправлено'}">${x.sendFailed?'!':x.pending?'◷':x.rd?'✓✓':'✓'}</span>`:''}</time>${x.re?`<span class="mre">${esc(x.re)}</span>`:''}${x.f==='me'&&x.sendFailed?`<button type="button" class="btn ghost" data-a="retrymsg" data-i="${i}" style="font-size:12px;padding:4px 8px">Не отправлено · Повторить</button>`:''}</div>`}
 const STK=['😀','😂','😍','🥹','🔥','👍','🎉','😎','🤔','😢','🙏','💯','✨','🚀','🌙','☕','🎧','❤️'];
 const HISTORY_LOADING=new Set(),HISTORY_END=new Set(),HISTORY_PAGES=new Map();
 async function olderMessages(key){
@@ -1133,7 +1133,29 @@ function dynamicHeader(){
 }
 function badges(){const nn=S.notifs.filter(n=>n.n).length+S.reqs.length;const nb=$('#nb');if(nb){nb.textContent=nn||'';nb.dataset.n=nn;}
  const c=Object.keys(S.chats).reduce((a,key)=>a+unreadFor(key),0);$('#cb').textContent=c||'';$('#cb').dataset.n=c;if($('#meAv'))$('#meAv').innerHTML=av('me',32);$('#navMeAv').innerHTML=av('me',26)}
-const nuoChatDrafts=new Map();
+function nuoDraft(key,value){
+ const drafts=S.chatDrafts||(S.chatDrafts={});
+ if(value===undefined)return Object.hasOwn(drafts,key)&&typeof drafts[key]==='string'?drafts[key]:'';
+ if(value)drafts[key]=value.slice(0,4000);else delete drafts[key];
+ save();
+}
+function nuoPending(key,m,done=false){
+ const out=S.pendingText||(S.pendingText={});
+ if(done){delete out[m.id];save();return}
+ // Only persist ordinary text; do not persist media, disappearing messages or attachments.
+ if(typeof m.t!=='string'||!m.t.trim()||m.exp||m.img||m.voice||m.p||m.stk||m.fwd)return;
+ out[m.id]={key,id:m.id,t:m.t.slice(0,4000),time:m.time};
+ save();
+}
+function nuoUpdateBubble(key,m){
+ if(V.v!=='chat'||V.chat!==key)return;
+ const L=S.chats[key]||[],i=L.findIndex(x=>x.id===m.id);
+ if(i<0)return;
+ if(L[i]!==m){Object.assign(L[i],m);if(!m.pending)delete L[i].pending;if(!m.sendFailed)delete L[i].sendFailed}
+ const el=document.querySelector('#msgs .m[data-i="'+i+'"]');
+ if(el){el.outerHTML=msgHTML(L[i],i);hyd()}
+}
+
 function render(keep){const v=V.v,el=$('#view'),chatSearchFocused=v==='chats'&&document.activeElement?.id==='nuoChatQuery',chatSearchCaret=chatSearchFocused?document.activeElement.value.length:0,oldReels=v==='reels'&&keep?el.querySelector('#rl'):null;
  const activeReel=oldReels?[...oldReels.querySelectorAll('.reel')].reduce((best,x)=>!best||Math.abs(x.offsetTop-oldReels.scrollTop)<Math.abs(best.offsetTop-oldReels.scrollTop)?x:best,null):null;
  const oldVideo=activeReel?.querySelector('video'),restoreReel=activeReel?{id:activeReel.dataset.id,time:oldVideo?.currentTime||0,paused:oldVideo?.dataset.manualPause==='1',muted:oldVideo?.muted||false}:null;
@@ -1148,7 +1170,7 @@ function render(keep){const v=V.v,el=$('#view'),chatSearchFocused=v==='chats'&&d
  $('#nav').style.display=v==='chat'?'none':'';
  if(!keep){window.scrollTo({top:0,left:0,behavior:'instant'});el.scrollTop=0;document.documentElement.scrollTop=0;document.body.scrollTop=0;}
  if(v==='chats'){const inp=$('#nuoChatQuery');inp.oninput=()=>{V.chatQuery=inp.value;$('#nuoChatList').innerHTML=chatListRows();$('[data-a=chatqueryclear]').hidden=!V.chatQuery;const row=$('#view .online');if(row)row.hidden=!!V.chatQuery};if(chatSearchFocused){inp.focus({preventScroll:true});try{inp.setSelectionRange(chatSearchCaret,chatSearchCaret)}catch{}}}
- if(v==='chat'){queueMicrotask(()=>window.NuoChatLive?.enter());const ms=$('#msgs');ms.scrollTop=ms.scrollHeight;const ci=$('#ci'),key=V.chat;ci.value=nuoChatDrafts.get(key)||'';ci.oninput=()=>{const e=!ci.value.trim();$('#csend').hidden=e;$('#cf [data-a=rec]').hidden=!e;if(ci.value)nuoChatDrafts.set(key,ci.value);else nuoChatDrafts.delete(key)};ci.oninput();ms.addEventListener('scroll',()=>{const b=$('#nuoChatBottom');if(b)b.hidden=ms.scrollHeight-ms.scrollTop-ms.clientHeight<160},{passive:true});$('#cimg').onchange=e=>readImg(e.target.files[0],u=>pushMsg({img:u}));$('#csi').oninput=e=>{const q=e.target.value.toLowerCase();document.querySelectorAll('#msgs .m').forEach(x=>x.hidden=!!q&&!x.textContent.toLowerCase().includes(q))}}
+ if(v==='chat'){queueMicrotask(()=>window.NuoChatLive?.enter());const ms=$('#msgs');ms.scrollTop=ms.scrollHeight;const ci=$('#ci'),key=V.chat;ci.value=nuoDraft(key);const updateComposer=()=>{const e=!ci.value.trim();$('#csend').hidden=e;$('#cf [data-a=rec]').hidden=!e};ci.oninput=()=>{updateComposer();nuoDraft(key,ci.value)};updateComposer();ms.addEventListener('scroll',()=>{const b=$('#nuoChatBottom');if(b)b.hidden=ms.scrollHeight-ms.scrollTop-ms.clientHeight<160},{passive:true});$('#cimg').onchange=e=>readImg(e.target.files[0],u=>{if(V.v==='chat'&&V.chat===key)pushMsg({img:u});else sendMsg(key,{img:u})});$('#csi').oninput=e=>{const q=e.target.value.toLowerCase();document.querySelectorAll('#msgs .m').forEach(x=>x.hidden=!!q&&!x.textContent.toLowerCase().includes(q))}}
  hyd();if(v==='map'){const w=$('.mapw');if(w)w.scrollLeft=w.scrollWidth*.68-w.clientWidth/2}
  if(v==='search'){const i=$('#sq');i.oninput=()=>{V.q=i.value;$('#sres').innerHTML=sres();$('.nuo-search-clear').hidden=!V.q};i.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();rememberSearch();i.blur()}}}}
 /* Nuo Motion: native Web Animations API, no dependency or forced reflow. */
@@ -1303,7 +1325,7 @@ function repost(p){p.reposted=!p.reposted;p.reposts+=p.reposted?1:-1;
  if(p.reposted)S.reposts.unshift({id:p.id,time:Date.now()});else S.reposts=S.reposts.filter(r=>r.id!==p.id);save();API.repost(p);toast(p.reposted?'Репост добавлен в ваш профиль':'Репост отменён')}
 function notifyLater(p){return;const ids=Object.keys(S.users);setTimeout(()=>{const u=ids[Math.random()*ids.length|0];S.notifs.push({k:'like',u,p:p.id,time:Date.now(),n:1});p.likes++;save();badges();toast(`${U(u).name} поставил(а) искру`)},4000)}
 const REP=['Вау, круто!','Согласен полностью','Ха-ха, точно','Давай созвонимся вечером','Скинь ещё фото','Это огонь','Хорошая идея, давай!','Сейчас гляну'];
-function sendMsg(id,msg){const m={f:'me',pending:true,time:Date.now(),...(S.disap[id]?{exp:Date.now()+d}:{}),...msg};(S.chats[id]=S.chats[id]||[]).push(m);save();API.msg(id,m)}
+function sendMsg(id,msg){const m={...msg,id:crypto.randomUUID(),f:'me',pending:true,time:Date.now()};['rd','u','sendFailed','sending','exp'].forEach(k=>delete m[k]);if(S.disap[id])m.exp=Date.now()+d;(S.chats[id]=S.chats[id]||[]).push(m);nuoPending(id,m);save();API.msg(id,m);return m}
 
 let lastTap=0,lastTapTarget=null,reelTapTimer;
 document.addEventListener('click',async e=>{const t=e.target.closest('[data-a]');if(!t)return;const a=t.dataset.a,box=t.closest('[data-id]'),pid=t.dataset.id||box?.dataset.id,p=pid&&findP(pid);
@@ -1436,7 +1458,7 @@ document.addEventListener('click',async e=>{const t=e.target.closest('[data-a]')
  case 'dload':draft=structuredClone(S.drafts.find(x=>x.did===t.dataset.d));compose();break;
  case 'ddel':S.drafts=S.drafts.filter(x=>x.did!==t.dataset.d);save();if(S.drafts.length)t.closest('.row').remove();else compose();break;
  case 'echo':recSheet(t.dataset.k==='v'?'echoV':'echoA',pid);break;
- case 'rec':recSheet('voice');break;
+ case 'rec':recSheet('voice',V.chat);break;
  case 'recgo':recStart();break;
  case 'recstop':recStop();break;
  case 'vplay':{const au=t.parentElement.querySelector('audio');if(!au.src){toast('Запись недоступна на этом устройстве');break}if(au.paused){document.querySelectorAll('audio,video.ecv').forEach(x=>x!==au&&x.pause());au.play().catch(()=>{});t.innerHTML=ic('pause',16,2.4);au.onended=au.onpause=()=>t.innerHTML=ic('play',16,2.4)}else au.pause();break}
@@ -1528,7 +1550,7 @@ document.addEventListener('click',async e=>{const t=e.target.closest('[data-a]')
  }});
 function closeAura2(){if($('#av').classList.contains('open')){clearTimeout(AT);stopMus();$('#av').classList.remove('open')}}
 document.addEventListener('submit',e=>{e.preventDefault();const f=e.target;
- if(f.id==='cf'){const i=$('#ci'),t=i.value.trim();if(!t)return;i.value='';i.oninput();pushMsg({t})}
+ if(f.id==='cf'){const i=$('#ci'),t=i.value.trim();if(!t)return;pushMsg({t});i.value='';i.oninput()}
  if(f.id==='lvf'){const i=$('#lvi'),t=i.value.trim();if(!t)return;i.value='';lvMsg('me',t)}
  if(f.id==='nff'){const n=$('#nfi').value.trim();if(!n)return;if(!S.folders.includes(n))S.folders.push(n);const p=findP(f.dataset.id);p.saved=true;p.folder=n;save();API.save(p);closeSh();render(1);toast('Сохранено в «'+n+'»')}
  if(f.id==='hwf'){S.hidden=$('#hwi').value.trim();save();closeSh();render(1);toast('Скрытые слова сохранены')}
@@ -1651,7 +1673,7 @@ async function recStart(){const R=REC;if(!R)return;try{R.stream=await navigator.
 function recStop(){const R=REC;if(!R)return;clearInterval(R.iv);if(R.mr&&R.mr.state!=='inactive')R.mr.stop()}
 async function finishRec(blob,dur){const R=REC;if(!R)return;REC=null;toast('Загружаем запись...');let k=null;try{k=await upl(blob)}catch(e){}if(!k){toast('Не удалось загрузить запись');return}VURL[k]=URL.createObjectURL(blob);
  if(!dur)dur=await new Promise(res=>{const el=document.createElement(R.vid?'video':'audio');el.preload='metadata';el.onloadedmetadata=()=>res(isFinite(el.duration)?el.duration:0);el.onerror=()=>res(0);el.src=VURL[k]});
- if(R.mode==='voice'){closeSh();pushMsg({voice:{k,dur}})}
+ if(R.mode==='voice'){if(V.v==='chat'&&V.chat===R.ctx){closeSh();pushMsg({voice:{k,dur}})}else if(R.ctx)sendMsg(R.ctx,{voice:{k,dur}})}
  else{const p=findP(R.ctx);if(!p)return;{const c={u:'me',echo:{k,dur,v:R.vid},time:Date.now()};p.comments.push(c);API.comment(p,c)}save();comments(p);render(1);toast('Эхо отправлено')}}
 
 /* ---------- live ---------- */
@@ -1700,7 +1722,7 @@ async function recentChatMessages(ids){
 }
 async function upl(x){if(!x)return x;if(typeof x==='string'&&!x.startsWith('data:')&&!x.startsWith('blob:'))return x;const blob=typeof x==='string'?await (await fetch(x)).blob():x;const ty=(blob.type||'application/octet-stream').split(';')[0],ext={'image/jpeg':'jpg','image/png':'png','image/webp':'webp','image/gif':'gif','video/mp4':'mp4','video/webm':'webm','video/quicktime':'mov','audio/webm':'webm','audio/ogg':'ogg','audio/mpeg':'mp3','audio/mp4':'m4a','audio/wav':'wav'}[ty]||'bin';
  const path=`${MYID}/${Date.now()}-${Math.random().toString(36).slice(2,8)}.${ext}`;const {error}=await sb.storage.from('media').upload(path,blob,{contentType:ty});if(error)throw error;return sb.storage.from('media').getPublicUrl(path).data.publicUrl}
-function emptyLocal(){return{settings:{...SET0},seen:[],drafts:[],folders:[],wallet:500,whist:[],subs:[],lang:'ru',interests:[],pinChats:[],archived:[],disap:{},auraArch:[],onb:false,superDay:'',superPost:'',mDay:'',mAt:0,mDone:'',memHide:'',hidden:'',lastRead:{},hiddenPosts:[],recentSearches:[],verifyReq:false}}
+function emptyLocal(){return{settings:{...SET0},seen:[],drafts:[],folders:[],wallet:500,whist:[],subs:[],lang:'ru',interests:[],pinChats:[],archived:[],disap:{},auraArch:[],onb:false,superDay:'',superPost:'',mDay:'',mAt:0,mDone:'',memHide:'',hidden:'',lastRead:{},chatDrafts:{},pendingText:{},hiddenPosts:[],recentSearches:[],verifyReq:false}}
 const LKEYS=Object.keys(emptyLocal());
 function emptyS(){return{...emptyLocal(),v2:1,v3:1,v4:1,me:{id:'me',name:'',handle:'',bio:'',h:14,img:'',fol:0,ing:0,shop:[],hl:[]},users:{},following:[],posts:[],reels:[],auras:{},reposts:[],chats:{},gchats:{},notifs:[],groups:{},blocked:[],close:[],reqs:[],lives:[]}}
 function mapPost(r){const x=r.extra||{},md=r.media||[],t=Date.parse(r.publish_at);
@@ -1755,7 +1777,17 @@ async function loadAll(){
   old.forEach(m=>{if(m.f==='me'&&(m.pending||!m.id)&&!current.some(x=>(m.id&&x.id===m.id)||x.f==='me'&&x.time===m.time))current.push(m)});
   current.sort((a,b)=>(a.time||0)-(b.time||0));
  });
- S.chats=chats;S.gchats=gch}
+ for(const [id,item] of Object.entries(S.pendingText||{})){
+  if(!item||typeof item.key!=='string'||typeof item.t!=='string'||typeof item.time!=='number'||item.id!==id)continue;
+  const key=item.key;
+  if(!S.users[key]&&!gch[key]||S.blocked.includes(key))continue;
+  const L=chats[key]||(chats[key]=[]);
+  const found=L.find(m=>m.id===id);
+  if(found&&!found.pending){delete S.pendingText[id];continue}
+  if(!found)L.push({id,f:'me',t:item.t,time:item.time,pending:true,sendFailed:true});
+  L.sort((a,b)=>(a.time||0)-(b.time||0));
+ }
+ S.chats=chats;S.gchats=gch;save()}
 async function convFor(key){if(CONV[key])return CONV[key];if(key.startsWith('gc_'))return key.slice(3);const id=await q(sb.rpc('start_dm',{other:sid(key)}));CONV[key]=id;KEYOF[id]=key;return id}
 const API={
  async like(p){if(!isSrv(p.id))return;try{if(p.liked)await q(sb.from('likes').insert({post_id:p.id,user_id:MYID}));else await q(sb.from('likes').delete().eq('post_id',p.id).eq('user_id',MYID))}catch(e){if(e.code!=='23505')fail(e)}},
@@ -1781,8 +1813,8 @@ const API={
   if(error)throw error;
   const found=data||await q(sb.from('messages').select('id,sender,conv_id').eq('id',m.id).single());
   if(found.sender!==MYID||found.conv_id!==conv)throw Error('Не удалось подтвердить отправку');
-  m.id=found.id;delete m.pending;delete m.sendFailed;save();
- }catch(e){m.pending=true;m.sendFailed=true;save();fail(e,'Сообщение не отправлено')}},
+  m.id=found.id;delete m.pending;delete m.sendFailed;nuoPending(key,m,true);save();
+ }catch(e){m.pending=true;m.sendFailed=true;nuoPending(key,m);save();fail(e,'Сообщение не отправлено')}finally{nuoUpdateBubble(key,m)}},
  async aura(a){try{const data={...a};delete data.time;delete data.sid;if(data.img)data.img=await upl(data.img);if(data.img)a.img=data.img;const r=await q(sb.from('auras').insert({author:MYID,data:JSON.parse(JSON.stringify(data))}).select('id').single());a.sid=r.id}catch(e){fail(e,'Аура не опубликована')}},
  async reel(r){const x=JSON.parse(JSON.stringify({music:r.music,mus:r.mus,remixOf:isSrv(r.remixOf)?r.remixOf:undefined,v:!!r.vid}));const d2=await q(sb.from('posts').insert({author:MYID,kind:'reel',text:r.text||'',media:[r.vid||r.img].filter(Boolean),extra:x}).select('id').single());r.id=d2.id},
  async profile(){try{const me=S.me;if(me.img&&/^(data|blob):/.test(me.img))me.img=await upl(me.img);for(const it of me.shop||[])if(it.img&&it.img.startsWith('data:'))it.img=await upl(it.img);for(const h of me.hl||[])for(const it of h.items)if(it.img&&it.img.startsWith('data:'))it.img=await upl(it.img);
