@@ -1969,12 +1969,36 @@ async function nuoAcquireCallMedia(c){
   return capture({audio:true,video:!!c.video});
  }
 }
+const NUO_STUN=[{urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302']},{urls:'stun:stun.cloudflare.com:3478'}];
+function nuoRelayServers(raw){
+ if(!Array.isArray(raw))return [];
+ return raw.flatMap(s=>{
+  if(!s||typeof s.username!=='string'||!s.username||typeof s.credential!=='string'||!s.credential)return [];
+  const urls=(Array.isArray(s.urls)?s.urls:[s.urls]).filter(x=>typeof x==='string'&&/^turns?:[^\s]+$/i.test(x));
+  return urls.length?[{urls,username:s.username,credential:s.credential}]:[];
+ });
+}
+async function nuoCallIceServers(c){
+ nuoCallStatus(c,'Проверяем доступность сети…');
+ let timer;
+ try{
+  const result=await Promise.race([sb.functions.invoke('nuo-turn',{body:{}}),new Promise(resolve=>{timer=setTimeout(()=>resolve({error:true}),8500)})]);
+  const relays=result?.error?[]:nuoRelayServers(result?.data?.iceServers);
+  c.hasRelay=relays.length>0;
+  return [...NUO_STUN,...relays];
+ }catch(e){c.hasRelay=false;return NUO_STUN}
+ finally{clearTimeout(timer)}
+}
+function nuoCallNetworkError(c){
+ return c.hasRelay?'Не удалось соединиться через сеть. Проверьте интернет у обоих участников.':'Прямое соединение недоступно. TURN пока не настроен или не отвечает. Попробуйте общую Wi-Fi сеть.';
+}
 async function nuoCallPeer(c){
  if(!window.RTCPeerConnection||!navigator.mediaDevices?.getUserMedia)throw Error('Камера или микрофон недоступны в этом браузере');
  nuoCallStatus(c,'Подключение микрофона…');const stream=await nuoAcquireCallMedia(c);
  if(CALL!==c){stream.getTracks().forEach(t=>t.stop());throw Error('Вызов завершён')}
  c.stream=stream;
- const pc=new RTCPeerConnection({iceServers:[{urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302']},{urls:'stun:stun.cloudflare.com:3478'}]});c.pc=pc;
+ const iceServers=await nuoCallIceServers(c);if(CALL!==c)throw Error('Вызов завершён');
+ const pc=new RTCPeerConnection({iceServers,iceTransportPolicy:'all'});c.pc=pc;
  c.iceOut=[];c.iceSeq=0;c.iceSeen=new Set();c.iceIn=c.iceIn||new Map();
  pc.onicecandidate=e=>{if(CALL!==c||!e.candidate||c.iceSeq>=128)return;c.iceOut.push({call_id:c.id,sender:MYID,seq:++c.iceSeq,candidate:e.candidate.toJSON()});nuoFlushIce(c)};
 
@@ -1985,8 +2009,9 @@ async function nuoCallPeer(c){
   if(CALL!==c)return;clearTimeout(c.disconnect);
   if(pc.connectionState==='connected'){
    clearTimeout(c.deadline);if(!c.connectedAt)c.connectedAt=Date.now();nuoCallRemote(c);
+   pc.getStats().then(stats=>{if(CALL!==c)return;for(const s of stats.values()){if(s.type==='transport'&&s.selectedCandidatePairId){const pair=stats.get(s.selectedCandidatePairId);if(pair){const local=stats.get(pair.localCandidateId),remote=stats.get(pair.remoteCandidateId);c.route=local?.candidateType==='relay'||remote?.candidateType==='relay'?'relay':'direct';}}}}).catch(()=>{});
    clearInterval(c.timer);const tick=()=>nuoCallStatus(c,fdur((Date.now()-c.connectedAt)/1000));tick();c.timer=setInterval(tick,1000);
-  }else if(pc.connectionState==='failed'){toast('Сеть не разрешила прямое соединение. Попробуйте общую Wi-Fi сеть. Для части мобильных сетей нужен TURN.');endCall('ended')}
+  }else if(pc.connectionState==='failed'){toast(nuoCallNetworkError(c));endCall('ended')}
   else if(pc.connectionState==='disconnected'){clearInterval(c.timer);nuoCallStatus(c,'Связь прервана…');c.disconnect=setTimeout(()=>{if(CALL===c&&pc.connectionState==='disconnected')endCall('ended')},12000)}
  };
  return pc;
@@ -2037,7 +2062,7 @@ async function startCall(id,vid){
  }catch(e){if(CALL===c){nuoCallCleanup(c);toast(nuoMediaError(e))}}
 }
 async function nuoAcceptCall(){
- const c=CALL;if(!c?.incoming||c.accepting)return;c.accepting=true;nuoCallUI(c);nuoCallTimeout(c,45000,'Не удалось соединиться');
+ const c=CALL;if(!c?.incoming||c.accepting)return;c.accepting=true;nuoCallUI(c);nuoCallTimeout(c,60000,'Не удалось соединиться. Проверьте сеть и доступность TURN.');
  try{
   const pc=await nuoCallPeer(c);
   await pc.setRemoteDescription({type:'offer',sdp:c.offer});nuoDrainIce(c);nuoFetchIce(c);
