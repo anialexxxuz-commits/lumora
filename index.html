@@ -1036,7 +1036,7 @@ function repost(p){p.reposted=!p.reposted;p.reposts+=p.reposted?1:-1;
  if(p.reposted)S.reposts.unshift({id:p.id,time:Date.now()});else S.reposts=S.reposts.filter(r=>r.id!==p.id);save();API.repost(p);toast(p.reposted?'Репост добавлен в ваш профиль':'Репост отменён')}
 function notifyLater(p){return;const ids=Object.keys(S.users);setTimeout(()=>{const u=ids[Math.random()*ids.length|0];S.notifs.push({k:'like',u,p:p.id,time:Date.now(),n:1});p.likes++;save();badges();toast(`${U(u).name} поставил(а) искру`)},4000)}
 const REP=['Вау, круто!','Согласен полностью','Ха-ха, точно','Давай созвонимся вечером','Скинь ещё фото','Это огонь','Хорошая идея, давай!','Сейчас гляну'];
-function sendMsg(id,msg){const m={f:'me',time:Date.now(),...(S.disap[id]?{exp:Date.now()+d}:{}),...msg};(S.chats[id]=S.chats[id]||[]).push(m);save();API.msg(id,m)}
+function sendMsg(id,msg){const m={f:'me',pending:true,time:Date.now(),...(S.disap[id]?{exp:Date.now()+d}:{}),...msg};(S.chats[id]=S.chats[id]||[]).push(m);save();API.msg(id,m)}
 
 let lastTap=0;
 document.addEventListener('click',async e=>{const t=e.target.closest('[data-a]');if(!t)return;const a=t.dataset.a,box=t.closest('[data-id]'),pid=t.dataset.id||box?.dataset.id,p=pid&&findP(pid);
@@ -1442,7 +1442,7 @@ async function loadAll(){
  Object.entries(S.chats).forEach(([key,old])=>{
   if(!chats[key]){if(!old?.some(x=>x.f!=='sys'))chats[key]=old;return}
   const current=chats[key];
-  old.forEach(m=>{if(m.f==='me'&&!m.id&&!current.some(x=>x.f==='me'&&x.time===m.time))current.push(m)});
+  old.forEach(m=>{if(m.f==='me'&&(m.pending||!m.id)&&!current.some(x=>(m.id&&x.id===m.id)||x.f==='me'&&x.time===m.time))current.push(m)});
   current.sort((a,b)=>(a.time||0)-(b.time||0));
  });
  S.chats=chats;S.gchats=gch}
@@ -1460,7 +1460,19 @@ const API={
  async del(id){if(!isSrv(id))return;try{await q(sb.from('posts').delete().eq('id',id))}catch(e){fail(e,'Не удалось удалить')}},
  async vote(p,i){if(!isSrv(p.id))return;try{await q(sb.from('poll_votes').insert({post_id:p.id,user_id:MYID,option:i}))}catch(e){fail(e)}},
  async comment(p,c){if(!isSrv(p.id))return;try{const par=c.r!=null?p.comments[c.r]?.id:null;const r=await q(sb.from('comments').insert({post_id:p.id,author:MYID,text:c.t||'',parent_id:isSrv(par)?par:null,extra:c.echo?{echo:c.echo}:{}}).select('id').single());c.id=r.id}catch(e){fail(e,'Комментарий не отправлен')}},
- async msg(key,m){try{const conv=await convFor(key);const b={...m};['f','time','exp','u','rd','re','id','sendFailed','sending'].forEach(k=>delete b[k]);if(b.img)b.img=await upl(b.img);if(b.img)m.img=b.img;const r=await q(sb.from('messages').insert({conv_id:conv,sender:MYID,body:JSON.parse(JSON.stringify(b)),expires_at:m.exp?new Date(m.exp).toISOString():null}).select('id').single());m.id=r.id;delete m.sendFailed;save()}catch(e){m.sendFailed=true;save();fail(e,'Сообщение не отправлено')}},
+ async msg(key,m){try{
+  if(!m.id)m.id=crypto.randomUUID();
+  m.pending=true;save();
+  const conv=await convFor(key),b={...m};
+  ['f','time','exp','u','rd','re','id','sendFailed','sending','pending'].forEach(k=>delete b[k]);
+  if(b.img)b.img=await upl(b.img);if(b.img)m.img=b.img;
+  const row={id:m.id,conv_id:conv,sender:MYID,body:JSON.parse(JSON.stringify(b)),expires_at:m.exp?new Date(m.exp).toISOString():null};
+  const {data,error}=await sb.from('messages').upsert(row,{onConflict:'id',ignoreDuplicates:true}).select('id,sender,conv_id').maybeSingle();
+  if(error)throw error;
+  const found=data||await q(sb.from('messages').select('id,sender,conv_id').eq('id',m.id).single());
+  if(found.sender!==MYID||found.conv_id!==conv)throw Error('Не удалось подтвердить отправку');
+  m.id=found.id;delete m.pending;delete m.sendFailed;save();
+ }catch(e){m.pending=true;m.sendFailed=true;save();fail(e,'Сообщение не отправлено')}},
  async aura(a){try{const data={...a};delete data.time;delete data.sid;if(data.img)data.img=await upl(data.img);if(data.img)a.img=data.img;const r=await q(sb.from('auras').insert({author:MYID,data:JSON.parse(JSON.stringify(data))}).select('id').single());a.sid=r.id}catch(e){fail(e,'Аура не опубликована')}},
  async reel(r){const x=JSON.parse(JSON.stringify({music:r.music,mus:r.mus,remixOf:isSrv(r.remixOf)?r.remixOf:undefined,v:!!r.vid}));const d2=await q(sb.from('posts').insert({author:MYID,kind:'reel',text:r.text||'',media:[r.vid||r.img].filter(Boolean),extra:x}).select('id').single());r.id=d2.id},
  async profile(){try{const me=S.me;if(me.img&&/^(data|blob):/.test(me.img))me.img=await upl(me.img);for(const it of me.shop||[])if(it.img&&it.img.startsWith('data:'))it.img=await upl(it.img);for(const h of me.hl||[])for(const it of h.items)if(it.img&&it.img.startsWith('data:'))it.img=await upl(it.img);
