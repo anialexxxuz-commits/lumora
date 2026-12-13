@@ -1440,8 +1440,8 @@ async function loadAll(){
  });
  Object.entries(S.chats).forEach(([key,old])=>{
   if(!chats[key]){if(!old?.some(x=>x.f!=='sys'))chats[key]=old;return}
-  const current=chats[key],ids=new Set(current.filter(x=>x.id).map(x=>x.id));
-  old.forEach(m=>{if(m.f==='me'&&!m.id&&!m.sendFailed&&!current.some(x=>x.f==='me'&&x.time===m.time)){current.push(m)}else if(m.id&&!ids.has(m.id)){current.push(m);ids.add(m.id)}});
+  const current=chats[key];
+  old.forEach(m=>{if(m.f==='me'&&!m.id&&!m.sendFailed&&!current.some(x=>x.f==='me'&&x.time===m.time))current.push(m)});
   current.sort((a,b)=>(a.time||0)-(b.time||0));
  });
  S.chats=chats;S.gchats=gch}
