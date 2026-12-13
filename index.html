@@ -854,7 +854,7 @@ const voiceHTML=v=>`<span class="voice"><button data-a="vplay" aria-label="Сл�
 function msgHTML(x,i){if(x.f==='sys')return `<div class="sys">${esc(x.t)}</div>`;const p=x.p&&findP(x.p),gc=V.chat?.startsWith('gc_')&&x.f!=='me';
  return `<div class="m ${x.f==='me'?'me':''} ${x.stk?'stk':''}" data-a="msg" data-i="${i}">${x.fwd?`<em class="fwd">${ic('fwd',12,2.4)} Переслано</em>`:''}${gc?`<em class="mfrom" style="color:hsl(${U(x.f).h} 70% 45%)">${esc(U(x.f).name)}</em>`:''}${p?`<span class="shp" data-a="open" data-id="${p.id}">${p.noart&&!p.img&&!p.imgs?.length?'':media(p)}<span>${esc(U(p.u).name)}: ${esc((p.text||'').slice(0,60))}</span></span>`:''}${x.img?`<img class="mimg" src="${esc(x.img)}" alt="">`:''}${x.voice?voiceHTML(x.voice):''}${x.stk?`<span class="sk">${esc(x.stk)}</span>`:x.t?esc(x.t):''}<time>${clock(x.time)}${x.f==='me'?`<span class="tick ${x.rd?'rd':''}">✓✓</span>`:''}</time>${x.re?`<span class="mre">${esc(x.re)}</span>`:''}${x.f==='me'&&x.sendFailed?`<button type="button" class="btn ghost" data-a="retrymsg" data-i="${i}" style="font-size:12px;padding:4px 8px">Не отправлено · Повторить</button>`:''}</div>`}
 const STK=['😀','😂','😍','🥹','🔥','👍','🎉','😎','🤔','😢','🙏','💯','✨','🚀','🌙','☕','🎧','❤️'];
-const HISTORY_LOADING=new Set(),HISTORY_END=new Set();
+const HISTORY_LOADING=new Set(),HISTORY_END=new Set(),HISTORY_PAGES=new Map();
 async function olderMessages(key){
  if(HISTORY_LOADING.has(key)||HISTORY_END.has(key))return;
  const id=CONV[key];if(!id)return;
@@ -867,6 +867,7 @@ async function olderMessages(key){
   if(rows.length<50)HISTORY_END.add(key);
   const seen=new Set(L.filter(m=>m.id).map(m=>m.id));
   const previousHeight=document.querySelector('#msgs')?.scrollHeight||0;
+  if(rows.length){const cache=HISTORY_PAGES.get(key)||new Map();rows.forEach(row=>cache.set(row.id,row));HISTORY_PAGES.set(key,cache)}
   rows.forEach(row=>{if(!seen.has(row.id)){L.unshift(mapMsg(row,key));seen.add(row.id)}});
   L.sort((a,b)=>(a.time||0)-(b.time||0));
   save();
@@ -1463,6 +1464,8 @@ async function loadAll(){
  Object.entries(S.chats).forEach(([key,old])=>{
   if(!chats[key]){if(!old?.some(x=>x.f!=='sys'))chats[key]=old;return}
   const current=chats[key];
+  const history=typeof HISTORY_PAGES!=='undefined'?HISTORY_PAGES.get(key):null;
+  if(history){const ids=new Set(current.filter(m=>m.id).map(m=>m.id));history.forEach(row=>{if(!ids.has(row.id)){current.push(mapMsg(row,key));ids.add(row.id)}})}
   old.forEach(m=>{if(m.f==='me'&&(m.pending||!m.id)&&!current.some(x=>(m.id&&x.id===m.id)||x.f==='me'&&x.time===m.time))current.push(m)});
   current.sort((a,b)=>(a.time||0)-(b.time||0));
  });
