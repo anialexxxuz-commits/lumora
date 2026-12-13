@@ -1416,6 +1416,16 @@ const hseed=x=>{let h=7;for(const ch of String(x))h=(h*31+ch.charCodeAt(0))%9999
 async function q(pr){const {data,error}=await pr;if(error)throw error;return data}
 function fail(e,m){console.error(e);toast((m||'Ошибка сервера')+(e?.message?': '+e.message:''))}
 async function inChunks(tbl,col,ids,sel='*'){const out=[];for(let i=0;i<ids.length;i+=80){const r=await q(sb.from(tbl).select(sel).in(col,ids.slice(i,i+80)).limit(5000));out.push(...r)}return out}
+async function recentChatMessages(ids){
+ const out=[],batchSize=6;
+ for(let i=0;i<ids.length;i+=batchSize){
+  const rows=await Promise.all(ids.slice(i,i+batchSize).map(id=>
+   q(sb.from('messages').select('*').eq('conv_id',id).order('created_at',{ascending:false}).limit(50))
+  ));
+  rows.forEach(group=>out.push(...group));
+ }
+ return out;
+}
 async function upl(x){if(!x)return x;if(typeof x==='string'&&!x.startsWith('data:')&&!x.startsWith('blob:'))return x;const blob=typeof x==='string'?await (await fetch(x)).blob():x;const ty=(blob.type||'application/octet-stream').split(';')[0],ext={'image/jpeg':'jpg','image/png':'png','image/webp':'webp','image/gif':'gif','video/mp4':'mp4','video/webm':'webm','video/quicktime':'mov','audio/webm':'webm','audio/ogg':'ogg','audio/mpeg':'mp3','audio/mp4':'m4a','audio/wav':'wav'}[ty]||'bin';
  const path=`${MYID}/${Date.now()}-${Math.random().toString(36).slice(2,8)}.${ext}`;const {error}=await sb.storage.from('media').upload(path,blob,{contentType:ty});if(error)throw error;return sb.storage.from('media').getPublicUrl(path).data.publicUrl}
 function emptyLocal(){return{settings:{...SET0},seen:[],drafts:[],folders:[],wallet:500,whist:[],subs:[],lang:'ru',interests:[],pinChats:[],archived:[],disap:{},auraArch:[],onb:false,superDay:'',superPost:'',mDay:'',mAt:0,mDone:'',memHide:'',hidden:'',lastRead:{},hiddenPosts:[],verifyReq:false}}
@@ -1432,7 +1442,7 @@ function mapComments(p,co){p.comments=[];co.sort((a,b)=>Date.parse(a.created_at)
 async function loadAll(){
  const [pr,fo,po,au,gr,gm,bl,cf,no,cm,sv]=await Promise.all([q(sb.from('profiles').select('*').limit(2000)),q(sb.from('follows').select('*').limit(10000)),q(sb.from('posts').select('*').order('publish_at',{ascending:false}).limit(400)),q(sb.from('auras').select('*').order('created_at',{ascending:true}).limit(500)),q(sb.from('groups').select('*').limit(500)),q(sb.from('group_members').select('*').limit(10000)),q(sb.from('blocks').select('*')),q(sb.from('close_friends').select('*')),q(sb.from('notifications').select('*').order('created_at',{ascending:false}).limit(100)),q(sb.from('conversation_members').select('conv_id,user_id').limit(5000)),q(sb.from('saved').select('*'))]);
  const ids=po.map(x=>x.id),convIds=[...new Set(cm.filter(x=>x.user_id===MYID).map(x=>x.conv_id))];
- const [lk,rp,co,pv,cv,ms,reads]=await Promise.all([inChunks('likes','post_id',ids,'post_id,user_id'),inChunks('reposts','post_id',ids,'post_id,user_id,created_at'),inChunks('comments','post_id',ids),inChunks('poll_votes','post_id',ids),inChunks('conversations','id',convIds),inChunks('messages','conv_id',convIds),inChunks('conversation_reads','conv_id',convIds,'conv_id,user_id,last_read_at')]);
+ const [lk,rp,co,pv,cv,ms,reads]=await Promise.all([inChunks('likes','post_id',ids,'post_id,user_id'),inChunks('reposts','post_id',ids,'post_id,user_id,created_at'),inChunks('comments','post_id',ids),inChunks('poll_votes','post_id',ids),inChunks('conversations','id',convIds),recentChatMessages(convIds),inChunks('conversation_reads','conv_id',convIds,'conv_id,user_id,last_read_at')]);
  const fol={},ing={};fo.forEach(f=>{if(f.status==='accepted'){fol[f.following]=(fol[f.following]||0)+1;ing[f.follower]=(ing[f.follower]||0)+1}});
  const mp=x=>({id:cid(x.id),name:x.name||x.handle,handle:x.handle,bio:x.bio||'',h:x.hue,img:x.avatar_url||'',verified:x.verified,priv:x.private,fol:fol[x.id]||0,ing:ing[x.id]||0,biz:x.extra?.biz,pinned:x.extra?.pinned,hl:x.extra?.hl||[],shop:x.extra?.shop||[]});
  const users={};let me=null;pr.forEach(x=>{if(x.id===MYID)me=mp(x);else users[x.id]=mp(x)});
