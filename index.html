@@ -949,7 +949,7 @@ function setupReels(){RIO?.disconnect();const vs=[...document.querySelectorAll('
 
 /* ---------- render ---------- */
 let SERVER_UNREAD={};
-function unreadFor(key){return SERVER_UNREAD[CONV[key]]??(S.chats[key]||[]).filter(m=>m.u).length}
+function unreadFor(key){if(V.v==='chat'&&V.chat===key)return 0;return SERVER_UNREAD[CONV[key]]??(S.chats[key]||[]).filter(m=>m.u).length}
 function badges(){const nn=S.notifs.filter(n=>n.n).length+S.reqs.length;$('#nb').textContent=nn||'';$('#nb').dataset.n=nn;
  const c=Object.keys(S.chats).reduce((a,key)=>a+unreadFor(key),0);$('#cb').textContent=c||'';$('#cb').dataset.n=c;$('#meAv').innerHTML=av('me',32)}
 function render(keep){const v=V.v,el=$('#view');if(!$('#av').classList.contains('open'))stopMus();
@@ -1446,6 +1446,7 @@ async function loadAll(){
  const ids=po.map(x=>x.id),convIds=[...new Set(cm.filter(x=>x.user_id===MYID).map(x=>x.conv_id))];
  const [lk,rp,co,pv,cv,ms,reads,unreadRows]=await Promise.all([inChunks('likes','post_id',ids,'post_id,user_id'),inChunks('reposts','post_id',ids,'post_id,user_id,created_at'),inChunks('comments','post_id',ids),inChunks('poll_votes','post_id',ids),inChunks('conversations','id',convIds),recentChatMessages(convIds),inChunks('conversation_reads','conv_id',convIds,'conv_id,user_id,last_read_at'),q(sb.rpc('my_conversation_unread_counts'))]);
  SERVER_UNREAD=Object.fromEntries((unreadRows||[]).map(x=>[x.conv_id,Number(x.unread_count)||0]));
+ if(V.v==='chat'&&CONV[V.chat])SERVER_UNREAD[CONV[V.chat]]=0;
  const fol={},ing={};fo.forEach(f=>{if(f.status==='accepted'){fol[f.following]=(fol[f.following]||0)+1;ing[f.follower]=(ing[f.follower]||0)+1}});
  const mp=x=>({id:cid(x.id),name:x.name||x.handle,handle:x.handle,bio:x.bio||'',h:x.hue,img:x.avatar_url||'',verified:x.verified,priv:x.private,fol:fol[x.id]||0,ing:ing[x.id]||0,biz:x.extra?.biz,pinned:x.extra?.pinned,hl:x.extra?.hl||[],shop:x.extra?.shop||[]});
  const users={};let me=null;pr.forEach(x=>{if(x.id===MYID)me=mp(x);else users[x.id]=mp(x)});
