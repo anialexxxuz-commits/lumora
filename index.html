@@ -46,6 +46,7 @@ input,textarea{font:inherit;font-size:16px;color:var(--ink)}
 <style>#nav #navMeAv{display:grid;place-items:center}#nav button.on #navMeAv .av{outline:2px solid var(--pri);outline-offset:2px}#nav button[data-n]{min-width:0}</style>
 <style>#top .nuo-head-title{font:800 21px/1.2 var(--hd);margin-right:auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#top .nuo-head-title .vf{vertical-align:middle;margin-left:5px}#top[data-screen="reels"]{background:#101216;color:#fff}#top[data-screen="chat"]{display:none}#top[data-screen="chat"]+#view .chat{height:100dvh}#top[data-screen="search"]+#view .sbar{position:sticky;top:var(--top);z-index:12;background:var(--bg)}</style>
 <style>#view .pin.pin-clean{margin-top:0;padding-top:24px}#view .pin.pin-clean>.av{margin-top:0;position:relative;transform:none}#top[data-screen="profile"] .tb:last-of-type{background:var(--soft)}</style>
+<style>body.nuo-reduced *,body.nuo-reduced *::before,body.nuo-reduced *::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}</style>
 </head>
 <body>
 <style>
@@ -953,18 +954,18 @@ function group(){const g=S.groups[V.grp];if(!g)return groupCards();const ps=allP
 const ACC=['#0095f6','#ff4d2e','#e0215f','#0f9d8a','#f0a500','#8a4dff'];
 function settings(){const s=S.settings,nv=(k,ico,t,sub)=>`<button class="srow" data-a="sset" data-k="${k}"><span class="si">${ic(ico,20)}</span><span class="tx">${t}<small>${esc(sub)}</small></span>${ic('chev',18)}</button>`,tg=(k,ico,t,sub)=>`<button class="srow" data-a="tg" data-k="${k}" role="switch" aria-checked="${!!s[k]}"><span class="si">${ic(ico,20)}</span><span class="tx">${t}${sub?`<small>${sub}</small>`:''}</span><span class="tg ${s[k]?'on':''}"></span></button>`;
  return `<div class="chd" style="border:0;padding-top:12px"><button class="tb" data-a="go" data-v="profile" aria-label="Назад">${ic('back')}</button><h2 class="ph2" style="padding:0">Настройки</h2></div><div class="set">
- <h3>Тема</h3><div class="seg">${[['system','Как в системе'],['light','Светлая'],['dark','Тёмная']].map(([k,t])=>`<button class="${s.theme===k?'on':''}" data-a="theme" data-k="${k}">${t}</button>`).join('')}</div>
- <div class="sgrp"><div class="srow" style="display:block"><div class="tx" style="display:flex;gap:12px;align-items:center"><span class="si">${ic('palette',20)}</span>Акцентный цвет</div><div class="acc">${ACC.map(c=>`<button class="${s.accent===c?'on':''}" style="background:${c}" data-a="acc" data-c="${c}" aria-label="Цвет ${c}"></button>`).join('')}</div></div>${tg('big','text','Крупный текст')}</div>
+ <h3>Оформление и доступность</h3><div class="seg">${[['system','Как в системе'],['light','Светлая'],['dark','Тёмная']].map(([k,t])=>`<button class="${s.theme===k?'on':''}" data-a="theme" data-k="${k}">${t}</button>`).join('')}</div>
+ <div class="sgrp"><div class="srow" style="display:block"><div class="tx" style="display:flex;gap:12px;align-items:center"><span class="si">${ic('palette',20)}</span>Акцентный цвет</div><div class="acc">${ACC.map(c=>`<button class="${s.accent===c?'on':''}" style="background:${c}" data-a="acc" data-c="${c}" aria-label="Цвет ${c}"></button>`).join('')}</div></div>${tg('big','text','Крупный текст')}${tg('reduceMotion','eye','Уменьшить движение','Отключить дополнительные анимации')}</div>
  <h3>Язык</h3><div class="seg">${[['ru','Русский'],['en','English'],['uz',"O'zbek"]].map(([k,t])=>`<button class="${S.lang===k?'on':''}" data-a="lang" data-k="${k}">${t}</button>`).join('')}</div>
  <h3>Приватность и безопасность</h3><div class="sgrp">${tg('priv','lock','Закрытый аккаунт','Новые подписчики — по вашему одобрению')}${tg('online','eye','Показывать, что я в сети')}${tg('quiet','eye','Режим «Тишина»','Скрывает счётчики искр и подписчиков')}${nv('close','users','Близкие друзья',S.close.length+' чел.')}${nv('blocked','x','Заблокированные',S.blocked.length?S.blocked.length+' чел.':'Никого')}${nv('hidden','eye','Скрытые слова',S.hidden||'Не заданы')}</div>
  <h3>Кто может комментировать</h3><div class="seg">${[['all','Все'],['fol','Подписчики'],['none','Никто']].map(([k,t])=>`<button class="${s.cmt===k?'on':''}" data-a="cmtl" data-k="${k}">${t}</button>`).join('')}</div>
- <h3>Аккаунт</h3><div class="sgrp">${nv('verify','check','Верификация',S.me.verified?'Подтверждён':S.verifyReq?'Заявка на рассмотрении':'Получить галочку')}${nv('wallet','spark','Кошелёк искр',S.wallet+' искр')}${tg('creator','star','Платная подписка на меня','Эксклюзивные посты для спонсоров')}${tg('biz','bag','Бизнес-аккаунт','Категория, телефон и адрес в профиле')}${nv('accts','users','Аккаунт',EMAIL)}${nv('ints','star','Интересы',S.interests.join(', ')||'Не выбраны')}${nv('install','download','Установить приложение','На главный экран телефона')}</div>
+ <h3>Аккаунт</h3><div class="sgrp"><button class="srow" data-a="editp"><span class="si">${ic('edit',20)}</span><span class="tx">Редактировать профиль</span>${ic('chev',18)}</button>${nv('verify','check','Верификация',S.me.verified?'Подтверждён':S.verifyReq?'Заявка на рассмотрении':'Получить галочку')}${nv('wallet','spark','Кошелёк искр',S.wallet+' искр')}${tg('creator','star','Платная подписка на меня','Эксклюзивные посты для спонсоров')}${tg('biz','bag','Бизнес-аккаунт','Категория, телефон и адрес в профиле')}${nv('accts','users','Аккаунт',EMAIL)}${nv('ints','star','Интересы',S.interests.join(', ')||'Не выбраны')}${nv('install','download','Установить приложение','На главный экран телефона')}</div>
  <h3>Уведомления</h3><div class="sgrp">${tg('nLike','spark','Искры')}${tg('nCmt','cmt','Комментарии')}${tg('nFol','user','Новые подписчики')}${tg('nMsg','chat','Сообщения')}</div>
  <h3>Рилсы</h3><div class="sgrp">${tg('autoplay','reels','Автовоспроизведение видео')}</div>
  <h3>Данные</h3><div class="sgrp"><button class="srow" data-a="reset"><span class="si" style="color:#e5352b">${ic('trash',20)}</span><span class="tx" style="color:#e5352b">Сбросить всё<small>Сбросит настройки и черновики на этом устройстве. Посты на сервере останутся</small></span></button></div>
  <div class="ver">Nuo 4.0 · данные хранятся на сервере</div></div>`}
 const RT=document.documentElement.dataset.theme;
-function applySet(){const s=S.settings,r=document.documentElement;if(s.theme==='system'){if(RT)r.dataset.theme=RT;else delete r.dataset.theme}else r.dataset.theme=s.theme;r.style.setProperty('--pri',s.accent);document.body.classList.toggle('quiet',!!s.quiet)}
+function applySet(){const s=S.settings,r=document.documentElement;if(s.theme==='system'){if(RT)r.dataset.theme=RT;else delete r.dataset.theme}else r.dataset.theme=s.theme;r.style.setProperty('--pri',s.accent);document.body.classList.toggle('quiet',!!s.quiet);document.body.classList.toggle('nuo-reduced',!!s.reduceMotion)}
 
 /* ---------- video storage ---------- */
 const VURL={};
@@ -1039,7 +1040,7 @@ function dynamicHeader(){
   if(v==='search')h=title('Поиск')+bell;
   if(v==='reels')h=title('Рилсы')+btn('newreel','Создать рилс','plus');
   if(v==='chats')h=title('Сообщения')+btn('newgc','Новая группа','users');
-  if(v==='profile')h=title('<span id="nuoHeadName"></span>')+(V.prof==='me'?compose+btn('go','Настройки','gear','data-v="settings"'):btn('pmore','Ещё','more',`data-u="${esc(V.prof)}"`));
+  if(v==='profile')h=title('<span id="nuoHeadName"></span>')+(V.prof==='me'?compose+btn('go','Настройки','gear','data-v="settings"').replace(/<svg[\s\S]*?<\/svg>/,'<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg>'):btn('pmore','Ещё','more',`data-u="${esc(V.prof)}"`));
   if(!['feed','search','reels','chats','profile','chat'].includes(v))h=btn('go','Назад','back',`data-v="${['settings','stats'].includes(v)?'profile':'feed'}"`)+title(({notifs:'Уведомления',settings:'Настройки',stats:'Статистика',map:'Карта',group:'Созвездие'})[v]||'Nuo');
   top.innerHTML=h+'<span data-header-ready hidden></span>';
  }
@@ -1064,7 +1065,7 @@ function render(keep){const v=V.v,el=$('#view');if(!$('#av').classList.contains(
  if(v==='search'){const i=$('#sq');i.oninput=()=>{V.q=i.value;$('#sres').innerHTML=sres()}}}
 /* Nuo Motion: native Web Animations API, no dependency or forced reflow. */
 const NuoMotion={
- reduced:()=>window.matchMedia?.('(prefers-reduced-motion: reduce)').matches||false,
+ reduced:()=>!!S.settings.reduceMotion||window.matchMedia?.('(prefers-reduced-motion: reduce)').matches||false,
  easing:'cubic-bezier(.2,.8,.2,1)',
  play(el,frames,options={}){
   if(!el||this.reduced()||!el.animate)return null;
