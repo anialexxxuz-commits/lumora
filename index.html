@@ -1438,7 +1438,12 @@ async function loadAll(){
   const ownRead=state[MYID]||0,otherRead=Math.max(0,...Object.entries(state).filter(([uid])=>uid!==MYID).map(([,at])=>at));
   L.forEach(m=>{if(m.f==='me'){m.rd=!!otherRead&&m.time<=otherRead;delete m.u}else if(m.f!=='sys'){if(m.time>ownRead)m.u=1;else delete m.u}});
  });
- Object.keys(S.chats).forEach(k=>{if(!chats[k]&&!S.chats[k]?.some(x=>x.f!=='sys'))chats[k]=S.chats[k]});
+ Object.entries(S.chats).forEach(([key,old])=>{
+  if(!chats[key]){if(!old?.some(x=>x.f!=='sys'))chats[key]=old;return}
+  const current=chats[key],ids=new Set(current.filter(x=>x.id).map(x=>x.id));
+  old.forEach(m=>{if(m.f==='me'&&!m.id&&!m.sendFailed&&!current.some(x=>x.f==='me'&&x.time===m.time)){current.push(m)}else if(m.id&&!ids.has(m.id)){current.push(m);ids.add(m.id)}});
+  current.sort((a,b)=>(a.time||0)-(b.time||0));
+ });
  S.chats=chats;S.gchats=gch}
 async function convFor(key){if(CONV[key])return CONV[key];if(key.startsWith('gc_'))return key.slice(3);const id=await q(sb.rpc('start_dm',{other:sid(key)}));CONV[key]=id;KEYOF[id]=key;return id}
 const API={
