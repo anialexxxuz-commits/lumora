@@ -1,15 +1,19 @@
 package app.nuo.social;
 import android.app.Activity;import android.Manifest;import android.content.pm.PackageManager;import java.util.ArrayList;import java.util.LinkedHashSet;import android.os.Bundle;import android.webkit.*;import android.content.*;import android.net.Uri;import android.view.View;
 public class MainActivity extends Activity {
- WebView web; ValueCallback<Uri[]> chooser; PermissionRequest mediaRequest; boolean mediaPermissionPending; static final int MEDIA_PERMISSIONS=73; static final String HOME="https://lumora-dnx15.vercel.app/";
- @Override public void onCreate(Bundle b){super.onCreate(b);web=new WebView(this);setContentView(web);WebSettings s=web.getSettings();s.setJavaScriptEnabled(true);s.setDomStorageEnabled(true);s.setAllowFileAccess(false);s.setAllowContentAccess(true);s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);s.setCacheMode(WebSettings.LOAD_DEFAULT);CookieManager.getInstance().setAcceptCookie(true);
- web.setWebViewClient(new WebViewClient(){@Override public boolean shouldOverrideUrlLoading(WebView v,WebResourceRequest r){Uri u=r.getUrl();if("https".equals(u.getScheme())&&"lumora-dnx15.vercel.app".equals(u.getHost()))return false;if("https".equals(u.getScheme())||"http".equals(u.getScheme())){try{startActivity(new Intent(Intent.ACTION_VIEW,u));}catch(Exception e){} }return true;}});
+ WebView web; ValueCallback<Uri[]> chooser; PermissionRequest mediaRequest; boolean mediaPermissionPending; static final int MEDIA_PERMISSIONS=73; static final String HOME="https://lumora.abdurahimikromiddinov.workers.dev/"; static final String BACKUP="https://lumora-dnx15.vercel.app/"; boolean backupUsed=false;
+ @Override public void onCreate(Bundle b){super.onCreate(b);web=new WebView(this);setContentView(web);WebSettings s=web.getSettings();s.setJavaScriptEnabled(true);s.setDomStorageEnabled(true);s.setMediaPlaybackRequiresUserGesture(false);s.setAllowFileAccess(false);s.setAllowContentAccess(true);s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);s.setCacheMode(WebSettings.LOAD_DEFAULT);CookieManager.getInstance().setAcceptCookie(true);
+ web.setWebViewClient(new WebViewClient(){
+ @Override public void onReceivedError(WebView v,WebResourceRequest r,WebResourceError e){if(r.isForMainFrame())tryBackup(v,r.getUrl());}
+ @Override public void onReceivedHttpError(WebView v,WebResourceRequest r,WebResourceResponse e){if(r.isForMainFrame()&&(e.getStatusCode()==404||e.getStatusCode()>=500))tryBackup(v,r.getUrl());}
+ @Override public boolean shouldOverrideUrlLoading(WebView v,WebResourceRequest r){Uri u=r.getUrl();if(trustedOrigin(u))return false;if("https".equals(u.getScheme())||"http".equals(u.getScheme())){try{startActivity(new Intent(Intent.ACTION_VIEW,u));}catch(Exception e){} }return true;}});
  web.setWebChromeClient(new WebChromeClient(){
  @Override public void onPermissionRequest(PermissionRequest r){runOnUiThread(()->requestWebMedia(r));}
  @Override public void onPermissionRequestCanceled(PermissionRequest r){runOnUiThread(()->{if(mediaRequest==r)mediaRequest=null;});}
  @Override public boolean onShowFileChooser(WebView v,ValueCallback<Uri[]> cb,FileChooserParams p){if(chooser!=null)chooser.onReceiveValue(null);chooser=cb;try{startActivityForResult(p.createIntent(),42);return true;}catch(Exception e){chooser=null;cb.onReceiveValue(null);return true;}}});
  web.loadUrl(HOME);}
- private boolean trustedOrigin(Uri u){return u!=null&&"https".equals(u.getScheme())&&"lumora-dnx15.vercel.app".equals(u.getHost())&&(u.getPort()==-1||u.getPort()==443);}
+ private void tryBackup(WebView v,Uri failed){if(!backupUsed&&trustedOrigin(failed)&&Uri.parse(HOME).getHost().equals(failed.getHost())&&("/".equals(failed.getPath())||"/index.html".equals(failed.getPath())||failed.getPath()==null||failed.getPath().isEmpty())){backupUsed=true;v.loadUrl(BACKUP);}}
+ private boolean trustedOrigin(Uri u){return u!=null&&"https".equals(u.getScheme())&&(Uri.parse(HOME).getHost().equals(u.getHost())||Uri.parse(BACKUP).getHost().equals(u.getHost()))&&(u.getPort()==-1||u.getPort()==443);}
  private String nativePermission(String resource){if(PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(resource))return Manifest.permission.RECORD_AUDIO;if(PermissionRequest.RESOURCE_VIDEO_CAPTURE.equals(resource))return Manifest.permission.CAMERA;return null;}
  private void requestWebMedia(PermissionRequest r){
   if(!trustedOrigin(r.getOrigin())||web==null||!trustedOrigin(Uri.parse(web.getUrl()==null?"":web.getUrl()))||mediaPermissionPending){r.deny();return;}
