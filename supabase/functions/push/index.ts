@@ -38,7 +38,7 @@ Deno.serve(async (req) => {
     if (req.headers.get("x-hook-secret") !== c.hook_secret) return json({ error: "forbidden" }, 403);
 
     const r = body.record || {};
-    let targets: string[] = [], actor: string | null = null, pref = "", text = "", tag = "", title = "Lumora";
+    let targets: string[] = [], actor: string | null = null, pref = "", text = "", tag = "", title = "Nuo";
     if (body.table === "notifications") {
       if (!r.user_id || (r.actor && r.actor === r.user_id && r.kind !== "sys")) return json({ sent: 0 });
       targets = [r.user_id];
@@ -57,7 +57,7 @@ Deno.serve(async (req) => {
 
     if (actor) {
       const { data: p } = await sb.from("profiles").select("name,handle").eq("id", actor).maybeSingle();
-      if (p) title = p.name || (p.handle ? "@" + p.handle : "Lumora");
+      if (p) title = p.name || (p.handle ? "@" + p.handle : "Nuo");
     }
     if (text.length > 140) text = text.slice(0, 137) + "…";
 
