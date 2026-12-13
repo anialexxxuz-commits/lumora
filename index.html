@@ -1055,56 +1055,44 @@ const NuoMotion={
   root.querySelectorAll('.vf').forEach((el,i)=>this.play(el,[{opacity:.5,transform:'scale(.82)'},{opacity:1,transform:'scale(1)'}],{duration:260,delay:Math.min(i,3)*35}));
  }
 };
-function go(v,o={}){const previous=V.v;Object.assign(V,{v},o);closeSh();render();if(previous!==v){NuoMotion.screen($('#view'));if(v==='profile'||v==='chat'||v==='chats')NuoMotion.verify($('#view'))}if(v==='chat')window.NuoChatLive?.readCurrent()}
+function go(v,o={}){const previous=V.v,{swipe,...state}=o;Object.assign(V,{v},state);closeSh();render();if(previous!==v){if(!swipe)NuoMotion.screen($('#view'));if(v==='profile'||v==='chat'||v==='chats')NuoMotion.verify($('#view'))}if(v==='chat')window.NuoChatLive?.readCurrent()}
 
-/* Nuo Swipe v2: direction locking, native scroll preservation, menu navigation. */
+/* Nuo Swipe v3: predictable menu order, directional motion, protected native gestures. */
 (function(){
- let gesture=null;
- const menu=['feed','search','reels','chats'];
- const blocked='input,textarea,select,[contenteditable],video,audio,.auras,.tabs,.chips,.grid,.media,.carousel,.swiper,.rbar,.msgs,.cin,.mapw,[data-swipe-lock],#sh,#av,#ob,#call';
- function overlay(){return !!document.querySelector('#sh.open,#av.open,#ob.open,#call.open')}
- function cancel(){gesture=null}
+ let g=null, suppressUntil=0;
+ const menu=['feed','search','reels','chats','profile'];
+ const blocked='input,textarea,select,button,a,[contenteditable],video,audio,.auras,.chips,.grid,.carousel,.swiper,.rbar,.mapw,[data-swipe-lock]';
+ const overlay=()=>!!document.querySelector('#sh.open,#av.open,#ob.open,#call.open,#auth.open,#boot.open');
+ const reset=()=>{g=null};
+ function destination(view,dx){if(view==='chat')return dx>0?'chats':null;const i=menu.indexOf(view);return i<0?null:menu[i+(dx<0?1:-1)]||null}
  document.addEventListener('touchstart',e=>{
-  cancel();
-  if(e.touches.length!==1||overlay())return;
-  const target=e.target;
-  if(!target.closest('#view')||(target.closest(blocked)&&!(V.v==='reels'&&target.closest('.reel .media'))))return;
-  const scroller=target.closest('[style*="overflow-x"],[style*="overflow: auto"],[style*="overflow:auto"],[class*="scroll"]');
-  if(scroller&&scroller.scrollWidth>scroller.clientWidth+8)return;
-  const t=e.touches[0],view=V.v;
-  if(!menu.includes(view)&&view!=='chat')return;
-  gesture={x:t.clientX,y:t.clientY,lastX:t.clientX,lastY:t.clientY,start:performance.now(),view,tab:V.tab,axis:null,blocked:false};
+  reset();if(e.touches.length!==1||overlay())return;
+  const target=e.target;if(!target.closest('#view')||target.closest(blocked))return;
+  for(let p=target;p&&p.id!=='view';p=p.parentElement){
+   if(p.scrollWidth>p.clientWidth+8&&/auto|scroll/.test(getComputedStyle(p).overflowX))return;
+  }
+  const t=e.touches[0];if(V.v==='chat'&&t.clientX>85)return;
+  if(!menu.includes(V.v)&&V.v!=='chat')return;
+  g={x:t.clientX,y:t.clientY,time:performance.now(),view:V.v,axis:null,tab:V.tab,tabZone:V.v==='feed'&&!!target.closest('.tabs')};
  },{passive:true});
  document.addEventListener('touchmove',e=>{
-  if(!gesture||e.touches.length!==1)return;
-  const t=e.touches[0],g=gesture,dx=t.clientX-g.x,dy=t.clientY-g.y;
-  g.lastX=t.clientX;g.lastY=t.clientY;
-  if(!g.axis&&Math.hypot(dx,dy)>14)g.axis=Math.abs(dx)>Math.abs(dy)*1.35?'x':'y';
-  if(g.axis==='y')cancel();
+  if(!g)return;if(e.touches.length!==1){reset();return}
+  const t=e.touches[0],dx=t.clientX-g.x,dy=t.clientY-g.y;
+  if(!g.axis&&Math.hypot(dx,dy)>12){if(Math.abs(dx)>Math.abs(dy)*1.5)g.axis='x';else if(Math.abs(dy)>Math.abs(dx)*1.15)reset()}
  },{passive:true});
  document.addEventListener('touchend',e=>{
-  const g=gesture;cancel();
-  if(!g||g.axis!=='x'||e.changedTouches.length!==1||V.v!==g.view||overlay())return;
-  const t=e.changedTouches[0],dx=t.clientX-g.x,dy=t.clientY-g.y,elapsed=performance.now()-g.start;
-  if(elapsed>900||Math.abs(dx)<Math.max(64,Math.min(innerWidth*.18,100))||Math.abs(dx)<Math.abs(dy)*1.5)return;
-  if(g.view==='chat'){
-   if(dx>0&&g.x<85)go('chats');
-   return;
-  }
-  // Feed tabs only when starting in the feed content; swipe on the upper tab area is handled by its buttons.
-  if(g.view==='feed'&&g.y<innerHeight*.42){
-   const tabs=['for','fol','grp'],index=tabs.indexOf(g.tab),next=tabs[index+(dx<0?1:-1)];
-   if(next){
-    V.tab=next;render();
-    NuoMotion.play($('#view'),[{opacity:.78,transform:`translate3d(${dx<0?18:-18}px,0,0)`},{opacity:1,transform:'translate3d(0,0,0)'}],{duration:220});
-    return;
-   }
-  }
-  const index=menu.indexOf(g.view),next=menu[index+(dx<0?1:-1)];
-  if(next)go(next);
+  const a=g;reset();if(!a||a.axis!=='x'||e.changedTouches.length!==1||V.v!==a.view||overlay())return;
+  const t=e.changedTouches[0],dx=t.clientX-a.x,dy=t.clientY-a.y,dt=Math.max(1,performance.now()-a.time);
+  if(Math.abs(dx)<Math.abs(dy)*1.5||Math.abs(dx)<45|| (Math.abs(dx)<Math.min(100,innerWidth*.22)&&Math.abs(dx)/dt<.35))return;
+  let next=destination(a.view,dx);
+  if(a.tabZone){const tabs=['for','fol','grp'],tab=tabs[tabs.indexOf(a.tab)+(dx<0?1:-1)];if(tab){V.tab=tab;render();next=null}else return}
+  else{if(!next)return;go(next,next==='profile'?{prof:'me',ptab:'posts',swipe:true}:{swipe:true})}
+  suppressUntil=performance.now()+350;
+  NuoMotion.play($('#view'),[{opacity:.82,transform:`translate3d(${dx<0?24:-24}px,0,0)`},{opacity:1,transform:'translate3d(0,0,0)'}],{duration:240});
  },{passive:true});
- document.addEventListener('touchcancel',cancel,{passive:true});
- window.addEventListener('blur',cancel);
+ document.addEventListener('click',e=>{if(performance.now()<suppressUntil&&e.target.closest('#view')){e.preventDefault();e.stopImmediatePropagation()}},true);
+ document.addEventListener('touchcancel',reset,{passive:true});
+ window.addEventListener('blur',reset);
 })();
 /* ---------- sheet ---------- */
 function openSh(h){$('#shc').innerHTML=h;$('#sh').classList.add('open');document.body.style.overflow='hidden'}
