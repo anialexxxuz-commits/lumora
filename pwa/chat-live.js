@@ -8,20 +8,20 @@
  const active=()=>ready()&&typeof V!=='undefined'&&V.v==='chat'&&V.chat&&CONV[V.chat]&&uuid(CONV[V.chat]);
  function header(text){const e=$('.chat .chd .tx small');if(e&&text)e.textContent=text}
  function typing(text){let e=$('#nuo-typing');if(!e){const m=$('#msgs');if(!m)return;e=document.createElement('div');e.id='nuo-typing';e.className='sys';e.setAttribute('aria-live','polite');m.after(e)}e.textContent=text||'';e.hidden=!text}
- function receipt(id){if(!ready()||!uuid(id))return;sb.from('conversation_reads').upsert({conv_id:id,user_id:MYID,last_read_at:new Date().toISOString()},{onConflict:'conv_id,user_id'}).then(({error})=>{if(error)console.warn('[Nuo] read receipt',error.message)})}
+ async function receipt(id){if(!ready()||!uuid(id))return false;try{const {error}=await sb.from('conversation_reads').upsert({conv_id:id,user_id:MYID,last_read_at:new Date().toISOString()},{onConflict:'conv_id,user_id'});if(error)throw error;return true}catch(error){console.warn('[Nuo] read receipt',error.message);return false}}
  async function updateReceipts(id,key){
   const {data,error}=await sb.from('conversation_reads').select('user_id,last_read_at').eq('conv_id',id);
   if(error||!data||!active()||CONV[V.chat]!==id)return;
-  const other=data.filter(x=>x.user_id!==MYID).map(x=>Date.parse(x.last_read_at));
+  const other=data.filter(x=>x.user_id!==MYID).map(x=>Date.parse(x.last_read_at)).filter(Number.isFinite);
   if(!other.length)return;
   const L=S.chats[key]||[];let changed=false;
   L.forEach(m=>{if(m.f==='me'&&m.time<=Math.max(...other)&&!m.rd){m.rd=1;changed=true}});
-  if(changed){save();$('#msgs')?.querySelectorAll('.m.me .tick').forEach((node,i)=>{const mine=L.filter(m=>m.f==='me');if(mine[i]?.rd)node.classList.add('rd')})}
+  if(changed){save();const mine=L.filter(m=>m.f==='me');$('#msgs')?.querySelectorAll('.m.me .tick').forEach((node,i)=>{if(mine[i]?.rd)node.classList.add('rd')})}
  }
  function leave(){
   epoch++;if(typingTimer)clearTimeout(typingTimer);typingTimer=null;
   if(channel){const c=channel;channel=null;if(ready())sb.removeChannel(c).catch(()=>{})}
-  conv=null;peer=null;
+  conv=null;typing('');
  }
  async function enter(){
   if(!ready()||typeof V==='undefined'||V.v!=='chat'||!V.chat){if(channel)leave();return}
@@ -54,15 +54,15 @@
    if(token!==epoch)return;
    if(status==='SUBSCRIBED'){
     await ch.track({online_at:new Date().toISOString()});
-    receipt(id);updateReceipts(id,key);
+    await receipt(id);updateReceipts(id,key);
    }else if(['CHANNEL_ERROR','TIMED_OUT','CLOSED'].includes(status)){
     setTimeout(()=>{if(token===epoch&&active()){leave();enter()}},4000);
    }
   });
  }
- function readCurrent(){
+ async function readCurrent(){
   if(!active())return;
-  const id=CONV[V.chat];receipt(id);
+  const id=CONV[V.chat];if(!await receipt(id))return;
   if(channel&&conv===id)channel.send({type:'broadcast',event:'read',payload:{user:MYID}}).catch(()=>{});
  }
  document.addEventListener('input',e=>{
