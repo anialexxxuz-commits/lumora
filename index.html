@@ -1043,7 +1043,7 @@ const NuoMotion={
  easing:'cubic-bezier(.2,.8,.2,1)',
  play(el,frames,options={}){
   if(!el||this.reduced()||!el.animate)return null;
-  try{return el.animate(frames,{duration:240,easing:this.easing,fill:'none',...options})}catch{return null}
+  try{if(el.id==='view')el.getAnimations?.().forEach(a=>a.cancel());return el.animate(frames,{duration:240,easing:this.easing,fill:'none',...options})}catch{return null}
  },
  screen(view){
   this.play(view,[{opacity:.5,transform:'translate3d(0,8px,0)'},{opacity:1,transform:'translate3d(0,0,0)'}],{duration:220});
@@ -1067,13 +1067,16 @@ function go(v,o={}){const previous=V.v,{swipe,...state}=o;Object.assign(V,{v},st
  function destination(view,dx){if(view==='chat')return dx>0?'chats':null;const i=menu.indexOf(view);return i<0?null:menu[i+(dx<0?1:-1)]||null}
  document.addEventListener('touchstart',e=>{
   reset();if(e.touches.length!==1||overlay())return;
-  const target=e.target;if(!target.closest('#view')||target.closest(blocked))return;
+  const target=e.target;if(!target.closest('#view'))return;
+  suppressUntil=0;
+  const tabZone=V.v==='feed'&&!!target.closest('.tabs');
+  if(target.closest(blocked)&&!(tabZone&&target.closest('.tab')))return;
   for(let p=target;p&&p.id!=='view';p=p.parentElement){
    if(p.scrollWidth>p.clientWidth+8&&/auto|scroll/.test(getComputedStyle(p).overflowX))return;
   }
   const t=e.touches[0];if(V.v==='chat'&&t.clientX>85)return;
   if(!menu.includes(V.v)&&V.v!=='chat')return;
-  g={x:t.clientX,y:t.clientY,time:performance.now(),view:V.v,axis:null,tab:V.tab,tabZone:V.v==='feed'&&!!target.closest('.tabs')};
+  g={x:t.clientX,y:t.clientY,time:performance.now(),view:V.v,axis:null,tab:V.tab,tabZone};
  },{passive:true});
  document.addEventListener('touchmove',e=>{
   if(!g)return;if(e.touches.length!==1){reset();return}
@@ -1087,7 +1090,7 @@ function go(v,o={}){const previous=V.v,{swipe,...state}=o;Object.assign(V,{v},st
   let next=destination(a.view,dx);
   if(a.tabZone){const tabs=['for','fol','grp'],tab=tabs[tabs.indexOf(a.tab)+(dx<0?1:-1)];if(tab){V.tab=tab;render();next=null}else return}
   else{if(!next)return;go(next,next==='profile'?{prof:'me',ptab:'posts',swipe:true}:{swipe:true})}
-  suppressUntil=performance.now()+350;
+  suppressUntil=performance.now()+180;
   NuoMotion.play($('#view'),[{opacity:.82,transform:`translate3d(${dx<0?24:-24}px,0,0)`},{opacity:1,transform:'translate3d(0,0,0)'}],{duration:240});
  },{passive:true});
  document.addEventListener('click',e=>{if(performance.now()<suppressUntil&&e.target.closest('#view')){e.preventDefault();e.stopImmediatePropagation()}},true);
