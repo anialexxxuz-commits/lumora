@@ -43,6 +43,7 @@ input,textarea{font:inherit;font-size:16px;color:var(--ink)}
  #nav button:active,.btn:active,.rside button:active{transform:none!important;transition:none!important}
 }
 </style>
+<style>#nav #navMeAv{display:grid;place-items:center}#nav button.on #navMeAv .av{outline:2px solid var(--pri);outline-offset:2px}#nav button[data-n]{min-width:0}</style>
 </head>
 <body>
 <style>
@@ -64,6 +65,7 @@ input,textarea{font:inherit;font-size:16px;color:var(--ink)}
     <svg width="34" height="34" viewBox="0 0 48 48" aria-hidden="true"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffb21f"/><stop offset=".55" stop-color="#ff4d2e"/><stop offset="1" stop-color="#e01e5a"/></linearGradient></defs><rect width="48" height="48" rx="15" fill="url(#lg)"/><ellipse cx="24" cy="25" rx="15" ry="7.5" fill="none" stroke="#fff" stroke-width="3" transform="rotate(-28 24 25)" opacity=".95"/><circle cx="24" cy="25" r="6.5" fill="#fff"/><path d="M36 9.5l1.3 3.4 3.4 1.3-3.4 1.3L36 19l-1.3-3.5-3.4-1.3 3.4-1.3z" fill="#fff"/></svg>
     <b>nu<i>o</i></b>
   </div>
+  <button class="tb" data-a="compose" aria-label="Создать публикацию"><span data-i="plus"></span></button>
   <button class="tb" data-a="go" data-v="notifs" aria-label="Уведомления"><span id="bellI"></span><span class="badge" id="nb"></span></button>
   <button class="tb" data-a="go" data-v="profile" aria-label="Профиль"><span id="meAv"></span></button>
 </header>
@@ -82,9 +84,10 @@ input,textarea{font:inherit;font-size:16px;color:var(--ink)}
 <nav id="nav">
   <button data-a="go" data-v="feed" data-n="feed"><span data-i="home"></span>Лента</button>
   <button data-a="go" data-v="search" data-n="search"><span data-i="search"></span>Поиск</button>
-  <button class="plus" data-a="compose" aria-label="Создать"><span data-i="plus"></span></button>
+  
   <button data-a="go" data-v="reels" data-n="reels"><span data-i="reels"></span>Рилсы</button>
   <button data-a="go" data-v="chats" data-n="chats"><span data-i="chat"></span>Чаты<span class="badge" id="cb"></span></button>
+  <button data-a="go" data-v="profile" data-n="profile" aria-label="Мой профиль"><span id="navMeAv"></span>Профиль</button>
 </nav>
 
 <style>
@@ -1023,7 +1026,7 @@ document.addEventListener('visibilitychange',()=>{
 let SERVER_UNREAD={};
 function unreadFor(key){if(V.v==='chat'&&V.chat===key)return 0;const local=(S.chats[key]||[]).filter(m=>m.u).length;return Math.min(SERVER_UNREAD[CONV[key]]??local,local)}
 function badges(){const nn=S.notifs.filter(n=>n.n).length+S.reqs.length;$('#nb').textContent=nn||'';$('#nb').dataset.n=nn;
- const c=Object.keys(S.chats).reduce((a,key)=>a+unreadFor(key),0);$('#cb').textContent=c||'';$('#cb').dataset.n=c;$('#meAv').innerHTML=av('me',32)}
+ const c=Object.keys(S.chats).reduce((a,key)=>a+unreadFor(key),0);$('#cb').textContent=c||'';$('#cb').dataset.n=c;$('#meAv').innerHTML=av('me',32);$('#navMeAv').innerHTML=av('me',26)}
 function render(keep){const v=V.v,el=$('#view');if(!$('#av').classList.contains('open'))stopMus();
  el.className=['reels','chat'].includes(v)?'full':'';
  RIO?.disconnect();
