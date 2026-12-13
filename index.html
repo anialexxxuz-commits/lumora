@@ -1441,7 +1441,7 @@ async function loadAll(){
  Object.entries(S.chats).forEach(([key,old])=>{
   if(!chats[key]){if(!old?.some(x=>x.f!=='sys'))chats[key]=old;return}
   const current=chats[key];
-  old.forEach(m=>{if(m.f==='me'&&!m.id&&!m.sendFailed&&!current.some(x=>x.f==='me'&&x.time===m.time))current.push(m)});
+  old.forEach(m=>{if(m.f==='me'&&!m.id&&!current.some(x=>x.f==='me'&&x.time===m.time))current.push(m)});
   current.sort((a,b)=>(a.time||0)-(b.time||0));
  });
  S.chats=chats;S.gchats=gch}
@@ -1459,7 +1459,7 @@ const API={
  async del(id){if(!isSrv(id))return;try{await q(sb.from('posts').delete().eq('id',id))}catch(e){fail(e,'Не удалось удалить')}},
  async vote(p,i){if(!isSrv(p.id))return;try{await q(sb.from('poll_votes').insert({post_id:p.id,user_id:MYID,option:i}))}catch(e){fail(e)}},
  async comment(p,c){if(!isSrv(p.id))return;try{const par=c.r!=null?p.comments[c.r]?.id:null;const r=await q(sb.from('comments').insert({post_id:p.id,author:MYID,text:c.t||'',parent_id:isSrv(par)?par:null,extra:c.echo?{echo:c.echo}:{}}).select('id').single());c.id=r.id}catch(e){fail(e,'Комментарий не отправлен')}},
- async msg(key,m){try{const conv=await convFor(key);const b={...m};['f','time','exp','u','rd','re','id'].forEach(k=>delete b[k]);if(b.img)b.img=await upl(b.img);if(b.img)m.img=b.img;const r=await q(sb.from('messages').insert({conv_id:conv,sender:MYID,body:JSON.parse(JSON.stringify(b)),expires_at:m.exp?new Date(m.exp).toISOString():null}).select('id').single());m.id=r.id}catch(e){fail(e,'Сообщение не отправлено')}},
+ async msg(key,m){try{const conv=await convFor(key);const b={...m};['f','time','exp','u','rd','re','id'].forEach(k=>delete b[k]);if(b.img)b.img=await upl(b.img);if(b.img)m.img=b.img;const r=await q(sb.from('messages').insert({conv_id:conv,sender:MYID,body:JSON.parse(JSON.stringify(b)),expires_at:m.exp?new Date(m.exp).toISOString():null}).select('id').single());m.id=r.id;delete m.sendFailed;save()}catch(e){m.sendFailed=true;save();fail(e,'Сообщение не отправлено')}},
  async aura(a){try{const data={...a};delete data.time;delete data.sid;if(data.img)data.img=await upl(data.img);if(data.img)a.img=data.img;const r=await q(sb.from('auras').insert({author:MYID,data:JSON.parse(JSON.stringify(data))}).select('id').single());a.sid=r.id}catch(e){fail(e,'Аура не опубликована')}},
  async reel(r){const x=JSON.parse(JSON.stringify({music:r.music,mus:r.mus,remixOf:isSrv(r.remixOf)?r.remixOf:undefined,v:!!r.vid}));const d2=await q(sb.from('posts').insert({author:MYID,kind:'reel',text:r.text||'',media:[r.vid||r.img].filter(Boolean),extra:x}).select('id').single());r.id=d2.id},
  async profile(){try{const me=S.me;if(me.img&&/^(data|blob):/.test(me.img))me.img=await upl(me.img);for(const it of me.shop||[])if(it.img&&it.img.startsWith('data:'))it.img=await upl(it.img);for(const h of me.hl||[])for(const it of h.items)if(it.img&&it.img.startsWith('data:'))it.img=await upl(it.img);
