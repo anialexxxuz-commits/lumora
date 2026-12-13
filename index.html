@@ -943,6 +943,16 @@ function idb(){return new Promise((res,rej)=>{const q=indexedDB.open('lumora',1)
 async function putBlob(k,b){const db=await idb();return new Promise((res,rej)=>{const t=db.transaction('b','readwrite');t.objectStore('b').put(b,k);t.oncomplete=res;t.onerror=()=>rej(t.error)})}
 async function getBlob(k){if(VURL[k])return VURL[k];if(/^https?:/.test(k))return k;const db=await idb();return new Promise(res=>{const q=db.transaction('b').objectStore('b').get(k);q.onsuccess=()=>{if(q.result)VURL[k]=URL.createObjectURL(q.result);res(VURL[k]||null)};q.onerror=()=>res(null)})}
 let RIO;
+function syncReelSound(v){
+ const btn=v.closest('.reel')?.querySelector('[data-a="mute"]');
+ if(btn){const span=btn.querySelector('span');if(span)span.innerHTML=ic(v.muted?'mute':'vol',26);btn.setAttribute('aria-label',v.muted?'Включить звук':'Выключить звук')}
+}
+document.addEventListener('pointerdown',e=>{
+ if(V.v!=='reels'||!e.target.closest('#rl'))return;
+ const reel=e.target.closest('.reel'),v=reel?.querySelector('video');
+ if(!v||!v.src||e.target.closest('[data-a="mute"]'))return;
+ if(v.dataset.soundBlocked==='1'||v.muted){v.muted=false;v.dataset.soundBlocked='';v.play().catch(()=>{});syncReelSound(v)}
+},{capture:true});
 function setupReels(){
  RIO?.disconnect();
  const vs=[...document.querySelectorAll('.reel video')];
@@ -950,7 +960,7 @@ function setupReels(){
   let u=null;
   try{u=await getBlob(v.dataset.vid)}catch(e){}
   if(!v.isConnected||V.v!=='reels')return;
-  if(u){v.muted=false;v.defaultMuted=false;v.src=u;v.load();if(S.settings.autoplay&&document.visibilityState==='visible'&&v.closest('.reel')?.getBoundingClientRect().top<innerHeight*.65)v.play().catch(()=>{v.muted=true;v.play().catch(()=>{})})}
+  if(u){v.muted=false;v.defaultMuted=false;v.volume=1;v.src=u;v.load();if(S.settings.autoplay&&document.visibilityState==='visible'&&v.closest('.reel')?.getBoundingClientRect().top<innerHeight*.65)v.play().catch(()=>{v.dataset.soundBlocked='1';v.muted=true;v.play().catch(()=>{v.dataset.soundBlocked='1';syncReelSound(v)});syncReelSound(v)})}
   else{const b=document.createElement('div');b.className='bgart';b.innerHTML=art(7,1);v.replaceWith(b)}
  });
  RIO=new IntersectionObserver(es=>es.forEach(e=>{
@@ -959,7 +969,7 @@ function setupReels(){
   else v.pause();
  }),{threshold:.6});
  vs.forEach(v=>{
-  RIO.observe(v);
+  RIO.observe(v);syncReelSound(v);
   const section=v.closest('.reel'),bar=section?.querySelector('.rbar i');
   if(!bar)return;
   const update=()=>{if(Number.isFinite(v.duration)&&v.duration>0)bar.style.width=Math.min(100,Math.max(0,v.currentTime/v.duration*100))+'%'};
@@ -986,7 +996,7 @@ document.addEventListener('visibilitychange',()=>{
 
 /* ---------- render ---------- */
 let SERVER_UNREAD={};
-function unreadFor(key){if(V.v==='chat'&&V.chat===key)return 0;return SERVER_UNREAD[CONV[key]]??(S.chats[key]||[]).filter(m=>m.u).length}
+function unreadFor(key){if(V.v==='chat'&&V.chat===key)return 0;const local=(S.chats[key]||[]).filter(m=>m.u).length;return Math.min(SERVER_UNREAD[CONV[key]]??local,local)}
 function badges(){const nn=S.notifs.filter(n=>n.n).length+S.reqs.length;$('#nb').textContent=nn||'';$('#nb').dataset.n=nn;
  const c=Object.keys(S.chats).reduce((a,key)=>a+unreadFor(key),0);$('#cb').textContent=c||'';$('#cb').dataset.n=c;$('#meAv').innerHTML=av('me',32)}
 function render(keep){const v=V.v,el=$('#view');if(!$('#av').classList.contains('open'))stopMus();
@@ -1002,7 +1012,7 @@ function render(keep){const v=V.v,el=$('#view');if(!$('#av').classList.contains(
  if(v==='chat'){queueMicrotask(()=>window.NuoChatLive?.enter());const ms=$('#msgs');ms.scrollTop=ms.scrollHeight;const ci=$('#ci');ci.oninput=()=>{const e=!ci.value.trim();$('#csend').hidden=e;$('#cf [data-a=rec]').hidden=!e};$('#cimg').onchange=e=>readImg(e.target.files[0],u=>pushMsg({img:u}));$('#csi').oninput=e=>{const q=e.target.value.toLowerCase();document.querySelectorAll('#msgs .m').forEach(x=>x.hidden=!!q&&!x.textContent.toLowerCase().includes(q))}}
  hyd();if(v==='map'){const w=$('.mapw');if(w)w.scrollLeft=w.scrollWidth*.68-w.clientWidth/2}
  if(v==='search'){const i=$('#sq');i.oninput=()=>{V.q=i.value;$('#sres').innerHTML=sres()}}}
-function go(v,o={}){Object.assign(V,{v},o);closeSh();render()}
+function go(v,o={}){Object.assign(V,{v},o);closeSh();render();if(v==='chat')window.NuoChatLive?.readCurrent()}
 
 /* ---------- sheet ---------- */
 function openSh(h){$('#shc').innerHTML=h;$('#sh').classList.add('open');document.body.style.overflow='hidden'}
@@ -1265,7 +1275,7 @@ document.addEventListener('click',async e=>{const t=e.target.closest('[data-a]')
  case 'pubreel':{if(!rd.url){toast('Добавьте видео или фото');break}const id='r'+Date.now(),r={id,u:'me',mus:rd.mus,remixOf:rd.remix,text:rd.text.trim(),music:rd.music.trim()||'Оригинальный звук — '+S.me.handle,seed:Date.now()%9999,likes:0,comments:[],reposts:0,time:Date.now()};
   toast('Загружаем рилс...');try{if(rd.type==='v'){r.vid=await upl(rd.file);VURL[r.vid]=rd.url}else r.img=await upl(rd.url);await API.reel(r)}catch(e){fail(e,'Рилс не загружен');break}
   S.reels.unshift(r);rd={file:null,url:'',type:'',text:'',music:''};save();go('reels');toast('Рилс опубликован');break}
- case 'mute':{const v=t.closest('.reel').querySelector('video');if(v){v.muted=!v.muted;t.querySelector('span').innerHTML=ic(v.muted?'mute':'vol',26);if(!v.muted)v.play().catch(()=>{})}break}
+ case 'mute':{const v=t.closest('.reel').querySelector('video');if(v){v.muted=!v.muted;v.dataset.soundBlocked='';syncReelSound(v);if(!v.muted)v.play().catch(()=>{})}break}
  case 'newaura':auraEditor();break;
  case 'aeclose':stopMus();$('#ae').classList.remove('open');break;
  case 'aebg':ad.bg=+t.dataset.i;ad.img='';drawAE();break;
@@ -1509,7 +1519,7 @@ async function loadAll(){
  reads.forEach(r=>{(readByConv[r.conv_id]??={})[r.user_id]=Date.parse(r.last_read_at)||0});
  Object.entries(chats).forEach(([key,L])=>{
   const conv=CONV[key],state=readByConv[conv]||{};
-  const ownRead=state[MYID]||0,otherRead=Math.max(0,...Object.entries(state).filter(([uid])=>uid!==MYID).map(([,at])=>at));
+  const ownRead=Math.max(state[MYID]||0,S.lastRead[key]||0),otherRead=Math.max(0,...Object.entries(state).filter(([uid])=>uid!==MYID).map(([,at])=>at));
   L.forEach(m=>{if(m.f==='me'){m.rd=!!otherRead&&m.time<=otherRead;delete m.u}else if(m.f!=='sys'){if(m.time>ownRead)m.u=1;else delete m.u}});
  });
  Object.entries(S.chats).forEach(([key,old])=>{
