@@ -136,6 +136,16 @@ input,textarea{font:inherit;font-size:16px;color:var(--ink)}
 #view .chat .cin,#view .chat .nuo-reply-bar{flex-shrink:0}
 @media(max-width:360px){#view .chat .chd{gap:5px}#view .chat .chd .tb{width:36px;flex-basis:36px}}
 </style>
+<style>
+#msgs .rxb{display:grid;gap:4px;width:min(250px,100%);max-width:100%;padding:7px;border-radius:18px;flex:0 0 auto}
+#msgs .nuo-msg-reactions{display:flex;justify-content:space-between;gap:0;border-bottom:1px solid var(--line);padding-bottom:4px}
+#msgs .nuo-msg-reactions button{width:36px;height:36px;font-size:20px}
+#msgs .rxb .nuo-msg-action{display:flex;align-items:center;text-align:left;gap:10px;width:100%;height:auto;min-height:42px;padding:8px 10px;border-radius:10px;font-size:14px;font-weight:600}
+#msgs .nuo-msg-action:active{background:var(--soft);transform:none}
+#msgs .nuo-msg-action.danger{color:#e5484d}
+#msgs .m[data-a="msg"]{touch-action:pan-y;-webkit-touch-callout:none}
+@media(prefers-reduced-motion:reduce){#msgs .rxb{animation:none}}
+</style>
 </head>
 <body>
 <style>
@@ -1012,6 +1022,58 @@ function nuoJumpMessage(id){
  if(el){el.scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});el.classList.add('nuo-reply-flash');setTimeout(()=>el.classList.remove('nuo-reply-flash'),1300);return}
  toast('Исходное сообщение не загружено. Откройте ранние сообщения в истории чата.');
 }
+function nuoMenuMessage(menu){
+ if(!menu||V.v!=='chat'||menu.dataset.chat!==V.chat)return null;
+ return (S.chats[V.chat]||[]).find(m=>m.id===menu.dataset.mid&&!m.deleted&&(!m.exp||m.exp>Date.now()))||null;
+}
+function nuoMessageAction(action,label,symbol,danger=false){
+ return `<button type="button" class="nuo-msg-action ${danger?'danger':''}" data-a="${action}"><span aria-hidden="true">${symbol}</span>${label}</button>`;
+}
+function nuoOpenMessageMenu(el,toggle=false){
+ if(!el?.isConnected||V.v!=='chat'||!el.dataset.mid)return;
+ const key=V.chat,m=(S.chats[key]||[]).find(x=>x.id===el.dataset.mid);
+ if(!m||m.deleted||m.exp&&m.exp<=Date.now())return;
+ const wasOpen=el.nextElementSibling?.classList.contains('rxb');
+ document.querySelectorAll('#msgs .rxb').forEach(x=>x.remove());
+ if(toggle&&wasOpen)return;
+ const reactions=m.pending?'':`<div class="nuo-msg-reactions">${['❤️','🔥','😂','👍','😮','😢'].map(x=>`<button type="button" data-a="react" data-e="${x}" aria-label="Реакция ${x}" aria-pressed="${m.re===x}">${x}</button>`).join('')}</div>`;
+ const actions=[
+  nuoReplyTarget(key,m.id)?nuoMessageAction('replymsg','Ответить','↩'):'',
+  typeof m.t==='string'&&m.t.trim()&&!m.exp?nuoMessageAction('copymsg','Копировать текст','⧉'):'',
+  !m.pending&&!m.exp?nuoMessageAction('fwd','Переслать',ic('fwd',18)):'',
+  nuoCanEdit(m)?nuoMessageAction('editmsg','Редактировать','✎'):'',
+  nuoCanModify(m)?nuoMessageAction('delmsg','Удалить у всех','×',true):''
+ ].join('');
+ if(!actions&&!reactions)return;
+ el.insertAdjacentHTML('afterend',`<div class="rxb ${m.f==='me'?'me':''}" data-chat="${esc(key)}" data-mid="${esc(m.id)}">${reactions}${actions}</div>`);
+ const menu=el.nextElementSibling,ms=document.querySelector('#msgs');
+ if(menu&&ms&&menu.getBoundingClientRect().bottom>ms.getBoundingClientRect().bottom)menu.scrollIntoView({block:'nearest',behavior:'instant'});
+}
+async function nuoCopyMessage(m){
+ if(!m||typeof m.t!=='string'||!m.t.trim()||m.exp||m.deleted)return;
+ try{await navigator.clipboard.writeText(m.t);toast('Текст скопирован');return}catch(e){}
+ const field=document.createElement('textarea');field.value=m.t;field.setAttribute('readonly','');field.style.cssText='position:fixed;left:-9999px;top:0';document.body.append(field);
+ const prev=document.activeElement;
+ let ok=false;try{field.select();field.setSelectionRange(0,field.value.length);ok=document.execCommand('copy')}catch(e){}finally{field.remove();prev?.focus?.({preventScroll:true})}
+ if(ok)toast('Текст скопирован');else prompt('Скопируйте текст',m.t);
+}
+let nuoHold=null,nuoHeld=null;
+function nuoCancelHold(){if(nuoHold)clearTimeout(nuoHold.timer);nuoHold=null}
+document.addEventListener('pointerdown',e=>{
+ nuoCancelHold();nuoHeld=null;
+ if(V.v!=='chat'||e.button!==0||e.isPrimary===false||e.target.closest('button,a,input,audio,video,[data-a]:not([data-a="msg"])'))return;
+ const el=e.target.closest('#msgs .m[data-a="msg"]');if(!el)return;
+ const h={el,x:e.clientX,y:e.clientY,id:e.pointerId,key:V.chat};
+ nuoHold=h;h.timer=setTimeout(()=>{if(nuoHold!==h||V.chat!==h.key||!el.isConnected)return;nuoHeld={el,until:Date.now()+900};nuoOpenMessageMenu(el,false);nuoCancelHold()},480);
+},{passive:true});
+document.addEventListener('pointermove',e=>{if(nuoHold&&e.pointerId===nuoHold.id&&Math.hypot(e.clientX-nuoHold.x,e.clientY-nuoHold.y)>10)nuoCancelHold()},{passive:true});
+for(const event of ['pointerup','pointercancel','scroll'])document.addEventListener(event,nuoCancelHold,{capture:true,passive:true});
+document.addEventListener('contextmenu',e=>{const el=e.target.closest('#msgs .m[data-a="msg"]');if(!el||e.target.closest('button,a,audio,video'))return;e.preventDefault();nuoCancelHold();nuoHeld={el,until:Date.now()+900};nuoOpenMessageMenu(el,false)});
+document.addEventListener('click',e=>{
+ const el=e.target.closest('#msgs .m[data-a="msg"]');
+ if(nuoHeld&&Date.now()<nuoHeld.until&&el===nuoHeld.el&&!e.target.closest('button,a')){nuoHeld=null;e.preventDefault();e.stopImmediatePropagation();return}
+ if(!el&&!e.target.closest('#msgs .rxb'))document.querySelectorAll('#msgs .rxb').forEach(x=>x.remove());
+},{capture:true});
 function nuoCanModify(m){return !!(m&&m.f==='me'&&nuoReplyId(m.id)&&!m.pending&&!m.deleted&&(!m.exp||m.exp>Date.now()))}
 function nuoCanEdit(m){return nuoCanModify(m)&&typeof m.t==='string'&&!!m.t.trim()&&!m.img&&!m.voice&&!m.stk&&!m.p&&!m.fwd}
 const nuoMessageWrites=new Set();
@@ -1047,7 +1109,7 @@ async function nuoModifyMessage(key,m,remove){
  finally{nuoMessageWrites.delete(id)}
 }
 function msgHTML(x,i){if(x.deleted===true)return `<div class="m ${x.f==='me'?'me':''}" data-i="${i}" style="opacity:.7"><em>Сообщение удалено</em><time>${clock(x.time)}</time></div>`;if(x.f==='sys')return `<div class="sys">${esc(x.t)}</div>`;const p=x.p&&findP(x.p),gc=V.chat?.startsWith('gc_')&&x.f!=='me';
- return `<div class="m ${x.f==='me'?'me':''} ${x.stk?'stk':''}" data-a="msg" data-i="${i}">${x.fwd?`<em class="fwd">${ic('fwd',12,2.4)} Переслано</em>`:''}${gc?`<em class="mfrom" style="color:hsl(${U(x.f).h} 70% 45%)">${esc(U(x.f).name)}</em>`:''}${p?`<span class="shp" data-a="open" data-id="${p.id}">${p.noart&&!p.img&&!p.imgs?.length?'':media(p)}<span>${esc(U(p.u).name)}: ${esc((p.text||'').slice(0,60))}</span></span>`:''}${nuoReplyHTML(x)}${x.img?`<img class="mimg" src="${esc(x.img)}" alt="">`:''}${x.voice?voiceHTML(x.voice):''}${x.stk?`<span class="sk">${esc(x.stk)}</span>`:x.t?esc(x.t):''}<time>${x.edited===true?'изменено · ':''}${clock(x.time)}${x.f==='me'?`<span class="tick ${x.rd&&!x.pending?'rd':''}" title="${x.sendFailed?'Не отправлено':x.pending?'Отправляется':x.rd?'Прочитано':'Отправлено'}" aria-label="${x.sendFailed?'Не отправлено':x.pending?'Отправляется':x.rd?'Прочитано':'Отправлено'}">${x.sendFailed?'!':x.pending?'◷':x.rd?'✓✓':'✓'}</span>`:''}</time>${x.re?`<span class="mre">${esc(x.re)}</span>`:''}${x.f==='me'&&x.sendFailed?`<button type="button" class="btn ghost" data-a="retrymsg" data-i="${i}" style="font-size:12px;padding:4px 8px">Не отправлено · Повторить</button>`:''}</div>`}
+ return `<div class="m ${x.f==='me'?'me':''} ${x.stk?'stk':''}" data-a="msg" data-i="${i}" data-mid="${esc(x.id||'')}">${x.fwd?`<em class="fwd">${ic('fwd',12,2.4)} Переслано</em>`:''}${gc?`<em class="mfrom" style="color:hsl(${U(x.f).h} 70% 45%)">${esc(U(x.f).name)}</em>`:''}${p?`<span class="shp" data-a="open" data-id="${p.id}">${p.noart&&!p.img&&!p.imgs?.length?'':media(p)}<span>${esc(U(p.u).name)}: ${esc((p.text||'').slice(0,60))}</span></span>`:''}${nuoReplyHTML(x)}${x.img?`<img class="mimg" src="${esc(x.img)}" alt="">`:''}${x.voice?voiceHTML(x.voice):''}${x.stk?`<span class="sk">${esc(x.stk)}</span>`:x.t?esc(x.t):''}<time>${x.edited===true?'изменено · ':''}${clock(x.time)}${x.f==='me'?`<span class="tick ${x.rd&&!x.pending?'rd':''}" title="${x.sendFailed?'Не отправлено':x.pending?'Отправляется':x.rd?'Прочитано':'Отправлено'}" aria-label="${x.sendFailed?'Не отправлено':x.pending?'Отправляется':x.rd?'Прочитано':'Отправлено'}">${x.sendFailed?'!':x.pending?'◷':x.rd?'✓✓':'✓'}</span>`:''}</time>${x.re?`<span class="mre">${esc(x.re)}</span>`:''}${x.f==='me'&&x.sendFailed?`<button type="button" class="btn ghost" data-a="retrymsg" data-i="${i}" style="font-size:12px;padding:4px 8px">Не отправлено · Повторить</button>`:''}</div>`}
 const STK=['😀','😂','😍','🥹','🔥','👍','🎉','😎','🤔','😢','🙏','💯','✨','🚀','🌙','☕','🎧','❤️'];
 const HISTORY_LOADING=new Set(),HISTORY_END=new Set(),HISTORY_PAGES=new Map();
 async function olderMessages(key){
@@ -1532,7 +1594,7 @@ document.addEventListener('click',async e=>{const t=e.target.closest('[data-a]')
  case 'cpin':{const id=V.chat,i=S.pinChats.indexOf(id);if(i>=0)S.pinChats.splice(i,1);else S.pinChats.push(id);save();closeSh();toast(i>=0?'Чат откреплён':'Чат закреплён');break}
  case 'cdis':{const id=V.chat;S.disap[id]=!S.disap[id];S.chats[id].push({f:'sys',t:S.disap[id]?'Исчезающие сообщения включены: 24 часа':'Исчезающие сообщения выключены',time:Date.now()});save();go('chat',{chat:id});break}
  case 'carch':{const id=V.chat,i=S.archived.indexOf(id);if(i>=0)S.archived.splice(i,1);else S.archived.push(id);save();go('chats');toast(i>=0?'Чат возвращён из архива':'Чат в архиве');break}
- case 'fwd':{const bx=t.closest('.rxb');FW=S.chats[V.chat][+bx.dataset.i];bx.remove();const ids=Object.keys(S.chats).filter(id=>(S.users[id]||S.gchats[id])&&!S.blocked.includes(id));openSh(`<h4>Переслать</h4><div class="shr">${ids.map(id=>`<button data-a="fwdto" data-u="${id}">${av(id,54)}<span>${esc(U(id).name.split(' ')[0])}</span></button>`).join('')}</div>`);break}
+ case 'fwd':{const bx=t.closest('.rxb');FW=nuoMenuMessage(bx);bx?.remove();if(!FW||FW.pending||FW.exp)break;const ids=Object.keys(S.chats).filter(id=>(S.users[id]||S.gchats[id])&&!S.blocked.includes(id));openSh(`<h4>Переслать</h4><div class="shr">${ids.map(id=>`<button data-a="fwdto" data-u="${id}">${av(id,54)}<span>${esc(U(id).name.split(' ')[0])}</span></button>`).join('')}</div>`);break}
  case 'fwdto':{if(t.classList.contains('sent'))break;const mm={...FW};['f','time','re','rd','exp','u','replyTo','edited','deleted'].forEach(k=>delete mm[k]);mm.fwd=1;sendMsg(t.dataset.u,mm);t.classList.add('sent');t.querySelector('span:last-child').textContent='Отправлено';break}
  case 'call':startCall(V.chat,t.dataset.k==='v');break;
  case 'cend':endCall();break;
@@ -1571,14 +1633,15 @@ document.addEventListener('click',async e=>{const t=e.target.closest('[data-a]')
  case 'vtog':if(t.paused){t.muted=false;t.play().catch(()=>{})}else t.pause();break;
  case 'stkt':{const sp=$('#stkp');sp.hidden=!sp.hidden;break}
  case 'stk':$('#stkp').hidden=true;pushMsg({stk:t.dataset.s});break;
- case 'msg':{const ex=t.nextElementSibling;document.querySelectorAll('.rxb').forEach(x=>x.remove());if(ex?.classList.contains('rxb'))break;t.insertAdjacentHTML('afterend',`<div class="rxb ${t.classList.contains('me')?'me':''}" data-i="${t.dataset.i}">${['❤️','🔥','😂','👍','😮','😢'].map(x=>`<button data-a="react" data-e="${x}">${x}</button>`).join('')}${nuoReplyTarget(V.chat,S.chats[V.chat]?.[+t.dataset.i]?.id)?`<button data-a="replymsg" aria-label="Ответить" title="Ответить">↩</button>`:''}<button data-a="fwd" aria-label="Переслать">${ic('fwd',20)}</button>${nuoCanEdit(S.chats[V.chat]?.[+t.dataset.i])?'<button data-a="editmsg" title="Редактировать" aria-label="Редактировать">✎</button>':''}${nuoCanModify(S.chats[V.chat]?.[+t.dataset.i])?'<button data-a="delmsg" title="Удалить у всех" aria-label="Удалить у всех" style="color:#e5484d">×</button>':''}</div>`);break}
- case 'editmsg':case 'delmsg':{const bx=t.closest('.rxb'),key=V.chat,m=S.chats[key]?.[+bx?.dataset.i];bx?.remove();await nuoModifyMessage(key,m,a==='delmsg');break}
+ case 'msg':nuoOpenMessageMenu(t,true);break;
+ case 'editmsg':case 'delmsg':{const bx=t.closest('.rxb'),key=V.chat,m=nuoMenuMessage(bx);bx?.remove();await nuoModifyMessage(key,m,a==='delmsg');break}
  case 'oldermsgs':await olderMessages(V.chat);break;
  case 'retrymsg':{const i=Number(t.dataset.i),key=V.chat,m=S.chats[key]?.[i];if(!m||m.f!=='me'||!m.sendFailed||m.sending)break;m.sendFailed=false;m.sending=true;save();render(1);try{await API.msg(key,m)}finally{m.sending=false;save();if(V.v==='chat'&&V.chat===key)render(1)}break}
- case 'replymsg':{const bx=t.closest('.rxb'),m=S.chats[V.chat]?.[+bx?.dataset.i];if(m&&nuoReplyTarget(V.chat,m.id)){nuoSetReply(V.chat,m.id);$('#ci')?.focus()}bx?.remove();break}
+ case 'replymsg':{const bx=t.closest('.rxb'),m=nuoMenuMessage(bx);if(m&&nuoReplyTarget(V.chat,m.id)){nuoSetReply(V.chat,m.id);$('#ci')?.focus()}bx?.remove();break}
+ case 'copymsg':{const bx=t.closest('.rxb'),m=nuoMenuMessage(bx);bx?.remove();await nuoCopyMessage(m);break}
  case 'cancelreply':nuoSetReply(V.chat,null);break;
  case 'jumpmsg':nuoJumpMessage(t.dataset.mid);break;
- case 'react':{const bx=t.closest('.rxb'),i=+bx.dataset.i,x=S.chats[V.chat][i];x.re=x.re===t.dataset.e?undefined:t.dataset.e;save();const el=document.querySelector(`.m[data-i="${i}"]`);if(el)el.outerHTML=msgHTML(x,i);bx.remove();hyd();break}
+ case 'react':{const bx=t.closest('.rxb'),x=nuoMenuMessage(bx);bx?.remove();if(!x||x.pending)break;x.re=x.re===t.dataset.e?undefined:t.dataset.e;save();const i=(S.chats[V.chat]||[]).indexOf(x),el=document.querySelector('#msgs .m[data-i="'+i+'"]');if(el)el.outerHTML=msgHTML(x,i);hyd();break}
  case 'ownerpanel':await ownerPanel();break;
  case 'ownerverify':case 'ownerban':{if(MYID!==ownerId)break;if(!confirm('Подтвердить административное действие?'))break;const g=await sb.rpc('is_admin');if(g.error||g.data!==true)break;const res=await sb.rpc('admin_set',{uid:t.dataset.u,v:a==='ownerverify'?t.dataset.value==='true':null,b:a==='ownerban'?t.dataset.value==='true':null});if(res.error){alert(res.error.message);break}await ownerPanel();break;}
  case 'ownerdemo':if(MYID===ownerId&&Object.hasOwn(ownerDemo,t.dataset.k)){ownerDemo[t.dataset.k]+=1000;await ownerPanel()}break;
