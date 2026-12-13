@@ -961,7 +961,7 @@ const voiceHTML=v=>`<span class="voice"><button data-a="vplay" aria-label="Сл�
 const nuoReplyId=id=>typeof id==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
 function nuoReplyTarget(key,id){
  if(!nuoReplyId(id))return null;
- return (S.chats[key]||[]).find(m=>m.id===id&&!m.pending&&!m.exp&&m.f!=='sys')||null;
+ return (S.chats[key]||[]).find(m=>m.id===id&&!m.pending&&!m.exp&&m.f!=='sys'&&!m.deleted)||null;
 }
 function nuoReplyPreview(m){
  if(!m)return 'Исходное сообщение не загружено';
@@ -990,8 +990,42 @@ function nuoJumpMessage(id){
  if(el){el.scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});el.classList.add('nuo-reply-flash');setTimeout(()=>el.classList.remove('nuo-reply-flash'),1300);return}
  toast('Исходное сообщение не загружено. Откройте ранние сообщения в истории чата.');
 }
-function msgHTML(x,i){if(x.f==='sys')return `<div class="sys">${esc(x.t)}</div>`;const p=x.p&&findP(x.p),gc=V.chat?.startsWith('gc_')&&x.f!=='me';
- return `<div class="m ${x.f==='me'?'me':''} ${x.stk?'stk':''}" data-a="msg" data-i="${i}">${x.fwd?`<em class="fwd">${ic('fwd',12,2.4)} Переслано</em>`:''}${gc?`<em class="mfrom" style="color:hsl(${U(x.f).h} 70% 45%)">${esc(U(x.f).name)}</em>`:''}${p?`<span class="shp" data-a="open" data-id="${p.id}">${p.noart&&!p.img&&!p.imgs?.length?'':media(p)}<span>${esc(U(p.u).name)}: ${esc((p.text||'').slice(0,60))}</span></span>`:''}${nuoReplyHTML(x)}${x.img?`<img class="mimg" src="${esc(x.img)}" alt="">`:''}${x.voice?voiceHTML(x.voice):''}${x.stk?`<span class="sk">${esc(x.stk)}</span>`:x.t?esc(x.t):''}<time>${clock(x.time)}${x.f==='me'?`<span class="tick ${x.rd&&!x.pending?'rd':''}" title="${x.sendFailed?'Не отправлено':x.pending?'Отправляется':x.rd?'Прочитано':'Отправлено'}" aria-label="${x.sendFailed?'Не отправлено':x.pending?'Отправляется':x.rd?'Прочитано':'Отправлено'}">${x.sendFailed?'!':x.pending?'◷':x.rd?'✓✓':'✓'}</span>`:''}</time>${x.re?`<span class="mre">${esc(x.re)}</span>`:''}${x.f==='me'&&x.sendFailed?`<button type="button" class="btn ghost" data-a="retrymsg" data-i="${i}" style="font-size:12px;padding:4px 8px">Не отправлено · Повторить</button>`:''}</div>`}
+function nuoCanModify(m){return !!(m&&m.f==='me'&&nuoReplyId(m.id)&&!m.pending&&!m.deleted&&(!m.exp||m.exp>Date.now()))}
+function nuoCanEdit(m){return nuoCanModify(m)&&typeof m.t==='string'&&!!m.t.trim()&&!m.img&&!m.voice&&!m.stk&&!m.p&&!m.fwd}
+const nuoMessageWrites=new Set();
+function nuoApplyMessageUpdate(row){
+ const key=KEYOF[row.conv_id];if(!key)return;
+ const L=S.chats[key]||[],i=L.findIndex(m=>m.id===row.id);
+ if(HISTORY_PAGES.get(key)?.has(row.id))HISTORY_PAGES.get(key).set(row.id,row);
+ if(i<0)return;
+ const old=L[i],m=mapMsg(row,key);m.rd=old.rd;if(!old.u)delete m.u;
+ L[i]=m;
+ if(V.v==='chat'&&V.chat===key){
+  const el=document.querySelector('#msgs .m[data-i="'+i+'"]');
+  if(el){el.nextElementSibling?.classList.contains('rxb')&&el.nextElementSibling.remove();el.outerHTML=msgHTML(m,i)}
+  L.forEach((x,j)=>{if(x.replyTo!==m.id||x.deleted)return;const q=document.querySelector('#msgs .m[data-i="'+j+'"] .nuo-quote');if(q)q.outerHTML=nuoReplyHTML(x)});
+  nuoReplyComposer();hyd();
+ }else if(V.v==='chats')render(1);
+ save();
+}
+async function nuoModifyMessage(key,m,remove){
+ if(!nuoCanModify(m)||(!remove&&!nuoCanEdit(m))||!CONV[key]||nuoMessageWrites.has(m.id))return;
+ const id=m.id,conv=CONV[key],user=MYID;
+ let next;
+ if(remove){if(!confirm('Удалить это сообщение у всех участников?'))return}
+ else{next=prompt('Редактировать сообщение',m.t);if(next===null)return;next=next.trim();if(!next||next.length>4000){toast('Введите от 1 до 4000 символов');return}if(next===m.t)return}
+ nuoMessageWrites.add(id);
+ try{
+  const row=await q(sb.from('messages').select('id,conv_id,sender,body,created_at,expires_at').eq('id',id).eq('conv_id',conv).eq('sender',user).single());
+  if(row.body?.deleted===true)throw Error('Сообщение уже удалено');
+  const body=remove?{deleted:true}:{...row.body,t:next,edited:true};
+  const updated=await q(sb.from('messages').update({body}).eq('id',id).eq('conv_id',conv).eq('sender',user).select('id,conv_id,sender,body,created_at,expires_at').single());
+  if(MYID===user){nuoApplyMessageUpdate(updated);toast(remove?'Сообщение удалено':'Сообщение изменено')}
+ }catch(e){fail(e,remove?'Не удалось удалить сообщение':'Не удалось изменить сообщение')}
+ finally{nuoMessageWrites.delete(id)}
+}
+function msgHTML(x,i){if(x.deleted===true)return `<div class="m ${x.f==='me'?'me':''}" data-i="${i}" style="opacity:.7"><em>Сообщение удалено</em><time>${clock(x.time)}</time></div>`;if(x.f==='sys')return `<div class="sys">${esc(x.t)}</div>`;const p=x.p&&findP(x.p),gc=V.chat?.startsWith('gc_')&&x.f!=='me';
+ return `<div class="m ${x.f==='me'?'me':''} ${x.stk?'stk':''}" data-a="msg" data-i="${i}">${x.fwd?`<em class="fwd">${ic('fwd',12,2.4)} Переслано</em>`:''}${gc?`<em class="mfrom" style="color:hsl(${U(x.f).h} 70% 45%)">${esc(U(x.f).name)}</em>`:''}${p?`<span class="shp" data-a="open" data-id="${p.id}">${p.noart&&!p.img&&!p.imgs?.length?'':media(p)}<span>${esc(U(p.u).name)}: ${esc((p.text||'').slice(0,60))}</span></span>`:''}${nuoReplyHTML(x)}${x.img?`<img class="mimg" src="${esc(x.img)}" alt="">`:''}${x.voice?voiceHTML(x.voice):''}${x.stk?`<span class="sk">${esc(x.stk)}</span>`:x.t?esc(x.t):''}<time>${x.edited===true?'изменено · ':''}${clock(x.time)}${x.f==='me'?`<span class="tick ${x.rd&&!x.pending?'rd':''}" title="${x.sendFailed?'Не отправлено':x.pending?'Отправляется':x.rd?'Прочитано':'Отправлено'}" aria-label="${x.sendFailed?'Не отправлено':x.pending?'Отправляется':x.rd?'Прочитано':'Отправлено'}">${x.sendFailed?'!':x.pending?'◷':x.rd?'✓✓':'✓'}</span>`:''}</time>${x.re?`<span class="mre">${esc(x.re)}</span>`:''}${x.f==='me'&&x.sendFailed?`<button type="button" class="btn ghost" data-a="retrymsg" data-i="${i}" style="font-size:12px;padding:4px 8px">Не отправлено · Повторить</button>`:''}</div>`}
 const STK=['😀','😂','😍','🥹','🔥','👍','🎉','😎','🤔','😢','🙏','💯','✨','🚀','🌙','☕','🎧','❤️'];
 const HISTORY_LOADING=new Set(),HISTORY_END=new Set(),HISTORY_PAGES=new Map();
 async function olderMessages(key){
@@ -1477,7 +1511,7 @@ document.addEventListener('click',async e=>{const t=e.target.closest('[data-a]')
  case 'cdis':{const id=V.chat;S.disap[id]=!S.disap[id];S.chats[id].push({f:'sys',t:S.disap[id]?'Исчезающие сообщения включены: 24 часа':'Исчезающие сообщения выключены',time:Date.now()});save();go('chat',{chat:id});break}
  case 'carch':{const id=V.chat,i=S.archived.indexOf(id);if(i>=0)S.archived.splice(i,1);else S.archived.push(id);save();go('chats');toast(i>=0?'Чат возвращён из архива':'Чат в архиве');break}
  case 'fwd':{const bx=t.closest('.rxb');FW=S.chats[V.chat][+bx.dataset.i];bx.remove();const ids=Object.keys(S.chats).filter(id=>(S.users[id]||S.gchats[id])&&!S.blocked.includes(id));openSh(`<h4>Переслать</h4><div class="shr">${ids.map(id=>`<button data-a="fwdto" data-u="${id}">${av(id,54)}<span>${esc(U(id).name.split(' ')[0])}</span></button>`).join('')}</div>`);break}
- case 'fwdto':{if(t.classList.contains('sent'))break;const mm={...FW};['f','time','re','rd','exp','u','replyTo'].forEach(k=>delete mm[k]);mm.fwd=1;sendMsg(t.dataset.u,mm);t.classList.add('sent');t.querySelector('span:last-child').textContent='Отправлено';break}
+ case 'fwdto':{if(t.classList.contains('sent'))break;const mm={...FW};['f','time','re','rd','exp','u','replyTo','edited','deleted'].forEach(k=>delete mm[k]);mm.fwd=1;sendMsg(t.dataset.u,mm);t.classList.add('sent');t.querySelector('span:last-child').textContent='Отправлено';break}
  case 'call':startCall(V.chat,t.dataset.k==='v');break;
  case 'cend':endCall();break;
  case 'cmic':case 'ccam':case 'cspk':t.classList.toggle('off');if(a==='ccam'&&CALL?.st)CALL.st.getVideoTracks().forEach(x=>x.enabled=!t.classList.contains('off'));break;
@@ -1515,7 +1549,8 @@ document.addEventListener('click',async e=>{const t=e.target.closest('[data-a]')
  case 'vtog':if(t.paused){t.muted=false;t.play().catch(()=>{})}else t.pause();break;
  case 'stkt':{const sp=$('#stkp');sp.hidden=!sp.hidden;break}
  case 'stk':$('#stkp').hidden=true;pushMsg({stk:t.dataset.s});break;
- case 'msg':{const ex=t.nextElementSibling;document.querySelectorAll('.rxb').forEach(x=>x.remove());if(ex?.classList.contains('rxb'))break;t.insertAdjacentHTML('afterend',`<div class="rxb ${t.classList.contains('me')?'me':''}" data-i="${t.dataset.i}">${['❤️','🔥','😂','👍','😮','😢'].map(x=>`<button data-a="react" data-e="${x}">${x}</button>`).join('')}${nuoReplyTarget(V.chat,S.chats[V.chat]?.[+t.dataset.i]?.id)?`<button data-a="replymsg" aria-label="Ответить" title="Ответить">↩</button>`:''}<button data-a="fwd" aria-label="Переслать">${ic('fwd',20)}</button></div>`);break}
+ case 'msg':{const ex=t.nextElementSibling;document.querySelectorAll('.rxb').forEach(x=>x.remove());if(ex?.classList.contains('rxb'))break;t.insertAdjacentHTML('afterend',`<div class="rxb ${t.classList.contains('me')?'me':''}" data-i="${t.dataset.i}">${['❤️','🔥','😂','👍','😮','😢'].map(x=>`<button data-a="react" data-e="${x}">${x}</button>`).join('')}${nuoReplyTarget(V.chat,S.chats[V.chat]?.[+t.dataset.i]?.id)?`<button data-a="replymsg" aria-label="Ответить" title="Ответить">↩</button>`:''}<button data-a="fwd" aria-label="Переслать">${ic('fwd',20)}</button>${nuoCanEdit(S.chats[V.chat]?.[+t.dataset.i])?'<button data-a="editmsg" title="Редактировать" aria-label="Редактировать">✎</button>':''}${nuoCanModify(S.chats[V.chat]?.[+t.dataset.i])?'<button data-a="delmsg" title="Удалить у всех" aria-label="Удалить у всех" style="color:#e5484d">×</button>':''}</div>`);break}
+ case 'editmsg':case 'delmsg':{const bx=t.closest('.rxb'),key=V.chat,m=S.chats[key]?.[+bx?.dataset.i];bx?.remove();await nuoModifyMessage(key,m,a==='delmsg');break}
  case 'oldermsgs':await olderMessages(V.chat);break;
  case 'retrymsg':{const i=Number(t.dataset.i),key=V.chat,m=S.chats[key]?.[i];if(!m||m.f!=='me'||!m.sendFailed||m.sending)break;m.sendFailed=false;m.sending=true;save();render(1);try{await API.msg(key,m)}finally{m.sending=false;save();if(V.v==='chat'&&V.chat===key)render(1)}break}
  case 'replymsg':{const bx=t.closest('.rxb'),m=S.chats[V.chat]?.[+bx?.dataset.i];if(m&&nuoReplyTarget(V.chat,m.id)){nuoSetReply(V.chat,m.id);$('#ci')?.focus()}bx?.remove();break}
@@ -2007,6 +2042,7 @@ function realtime(){
  const user=MYID;
  const channel=sb.channel('lumora-rt')
   .on('postgres_changes',{event:'INSERT',schema:'public',table:'messages'},x=>{if(MYID===user)onMsg(x.new)})
+  .on('postgres_changes',{event:'UPDATE',schema:'public',table:'messages'},x=>{if(MYID===user)nuoApplyMessageUpdate(x.new)})
   .on('postgres_changes',{event:'INSERT',schema:'public',table:'conversation_reads'},x=>{if(MYID===user)nuoApplyRead(x.new)})
   .on('postgres_changes',{event:'UPDATE',schema:'public',table:'conversation_reads'},x=>{if(MYID===user)nuoApplyRead(x.new)})
   .on('postgres_changes',{event:'INSERT',schema:'public',table:'notifications',filter:'user_id=eq.'+user},x=>{if(MYID===user)onNotif(x.new)})
