@@ -898,7 +898,7 @@ const DEF={
  notifs:[{k:'like',u:'lina',p:'p9',time:now-30*m,n:1},{k:'fol',u:'kai',time:now-2*hr,n:1},{k:'cmt',u:'lina',p:'p9',t:'Добро пожаловать!',time:now-1.9*d},{k:'rep',u:'eva',p:'p9',time:now-1.8*d},{k:'fol',u:'mila',time:now-2.5*d}]};
 const GROUPS={photo:{id:'photo',name:'Золотой час',desc:'Фотографы, которые ловят свет. Каждую неделю — новая тема.',h:30,seed:4401,members:48200},design:{id:'design',name:'Дизайн-орбита',desc:'Интерфейсы, шрифты и разборы работ.',h:198,seed:5502,members:21900,joined:true},travel:{id:'travel',name:'Путешественники',desc:'Маршруты, лайфхаки и истории из дороги.',h:172,seed:6603,members:63100,joined:true},music:{id:'music',name:'Винил и ночь',desc:'Музыка, пластинки и ночные плейлисты.',h:332,seed:7704,members:8700},run:{id:'run',name:'Бег каждый день',desc:'Совместные пробежки и поддержка.',h:150,seed:8805,members:12400},art:{id:'art',name:'Генеративное искусство',desc:'Код, который рисует.',h:268,seed:9906,members:30500}};
 const GPOSTS=[{id:'g1',u:'kai',g:'travel',text:'Делитесь маршрутами на выходные! Я начну: перевал и горное озеро за 2 дня. #горы',seed:5150,aura:'Драйв',likes:420,comments:[],reposts:9,time:now-4*hr},{id:'g2',u:'lina',g:'photo',text:'Тема недели — отражения. Жду ваши кадры!',seed:777,aura:'Вдохновение',likes:980,comments:[],reposts:31,time:now-6*hr},{id:'g3',u:'pixel',g:'art',text:'Шейдер дня: 40 строк кода — бесконечный узор. #генарт',seed:2468,aura:'Вдохновение',likes:2210,comments:[],reposts:88,time:now-8*hr},{id:'g4',u:'dan',g:'run',text:'Кто бежит завтра в 7:00 в парке? Собираем группу. #бег',noart:true,seed:0,aura:'Драйв',likes:64,comments:[],reposts:2,time:now-3*hr},{id:'g5',u:'mark',g:'design',text:'Разбор: почему кнопки с текстом лучше иконок без подписи. #дизайн',noart:true,seed:0,aura:'Мысли',likes:512,comments:[],reposts:40,time:now-2*hr}];
-const SET0={theme:'system',accent:'#0095f6',big:false,priv:false,online:true,nLike:true,nCmt:true,nFol:true,nMsg:true,autoplay:true,dataSaver:false,cmt:'all',creator:false,quiet:false,biz:false};
+const SET0={theme:'system',accent:'#0095f6',big:false,priv:false,online:true,nLike:true,nCmt:true,nFol:true,nMsg:true,nCall:true,autoplay:true,dataSaver:false,cmt:'all',creator:false,quiet:false,biz:false};
 function migrate(){if(!S.v3){S.v3=1;if(S.settings?.accent==='#ff4d2e')S.settings.accent='#0095f6'}if(!S.groups){S.groups=structuredClone(GROUPS);S.posts.push(...structuredClone(GPOSTS))}S.settings={...SET0,...S.settings};migrate2();migrate3()}
 function migrate2(){if(S.v2)return;S.v2=1;Object.assign(S,{close:['lina','eva'],blocked:[],hidden:'',folders:['Вдохновение','Путешествия'],drafts:[],wallet:500,whist:[],subs:[],gchats:{},reqs:[],lives:['sofi'],lang:'ru',superDay:'',superPost:'',verifyReq:false});
  const W=S.users;W.pixel.verified=W.eva.verified=W.lina.verified=true;W.pixel.creator={price:'$4.99'};W.mila.creator={price:'$2.99'};W.eva.creator={price:'$1.99'};
@@ -1327,7 +1327,7 @@ function settings(){const s=S.settings,nv=(k,ico,t,sub)=>`<button class="srow" d
  <h3>Приватность и безопасность</h3><div class="sgrp">${tg('priv','lock','Закрытый аккаунт','Новые подписчики — по вашему одобрению')}${tg('online','eye','Показывать, что я в сети')}${tg('quiet','eye','Режим «Тишина»','Скрывает счётчики искр и подписчиков')}${nv('close','users','Близкие друзья',S.close.length+' чел.')}${nv('blocked','x','Заблокированные',S.blocked.length?S.blocked.length+' чел.':'Никого')}${nv('hidden','eye','Скрытые слова',S.hidden||'Не заданы')}<button class="srow" data-a="securitypw"><span class="si">${ic('lock',20)}</span><span class="tx">Сменить пароль<small>Подтвердите текущий пароль</small></span>${ic('chev',18)}</button><button class="srow" data-a="securityothers"><span class="si">${ic('users',20)}</span><span class="tx">Выйти на других устройствах<small>Текущая сессия сохранится</small></span>${ic('chev',18)}</button></div>
  <h3>Кто может комментировать</h3><div class="seg">${[['all','Все'],['fol','Подписчики'],['none','Никто']].map(([k,t])=>`<button class="${s.cmt===k?'on':''}" data-a="cmtl" data-k="${k}">${t}</button>`).join('')}</div>
  <h3>Аккаунт</h3><div class="sgrp"><button class="srow" data-a="editp"><span class="si">${ic('edit',20)}</span><span class="tx">Редактировать профиль</span>${ic('chev',18)}</button>${nv('verify','check','Верификация',S.me.verified?'Подтверждён':S.verifyReq?'Заявка на рассмотрении':'Получить галочку')}${nv('wallet','spark','Кошелёк искр',S.wallet+' искр')}${tg('creator','star','Платная подписка на меня','Эксклюзивные посты для спонсоров')}${tg('biz','bag','Бизнес-аккаунт','Категория, телефон и адрес в профиле')}${nv('accts','users','Аккаунт',EMAIL)}${nv('ints','star','Интересы',S.interests.join(', ')||'Не выбраны')}${nv('install','download','Установить приложение','На главный экран телефона')}</div>
- <h3>Уведомления</h3><div class="sgrp">${tg('nLike','spark','Искры')}${tg('nCmt','cmt','Комментарии')}${tg('nFol','user','Новые подписчики')}${tg('nMsg','chat','Сообщения')}</div>
+ <h3>Уведомления</h3><div class="sgrp">${tg('nLike','spark','Искры')}${tg('nCmt','cmt','Комментарии')}${tg('nFol','user','Новые подписчики')}${tg('nMsg','chat','Сообщения')}${tg('nCall','phone','Звонки')}<button class="srow" data-a="pushon"><span class="si">${ic('bell',20)}</span><span class="tx">Включить push-уведомления<small>Для браузера и установленной веб-версии</small></span>${ic('chev',18)}</button><button class="srow" data-a="pushoff"><span class="si">${ic('x',20)}</span><span class="tx">Отключить push на этом устройстве</span></button></div>
  <h3>Рилсы</h3><div class="sgrp">${tg('autoplay','reels','Автовоспроизведение видео')}${tg('dataSaver','eye','Экономия трафика','Не загружать следующий рилс заранее')}<button class="srow" data-a="nuoRestoreHidden"><span class="si">${ic('eye',20)}</span><span class="tx">Восстановить скрытые публикации<small>${S.hiddenPosts.length} скрыто на этом устройстве</small></span>${ic('chev',18)}</button></div>
  ${MYID===ownerId?'<h3>Владелец</h3><div class="sgrp"><button class="srow" data-a="ownerpanel"><span class="tx">Nuo Owner Panel<small>Администрирование и тестирование</small></span>'+ic('chev',18)+'</button></div>':''}<h3>Аккаунт</h3><div class="sgrp"><button class="srow" data-a="logout"><span class="si" style="color:#e5352b"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 17l5-5-5-5m5 5H3m10-8h6a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-6"/></svg></span><span class="tx" style="color:#e5352b">Выйти из аккаунта<small>Ваши данные и публикации сохранятся</small></span></button></div>
  <div class="ver">Nuo 4.0 · данные хранятся на сервере</div></div>`}
@@ -1673,7 +1673,7 @@ document.addEventListener('click',async e=>{const t=e.target.closest('[data-a]')
  case 'saveprof':{const n=$('#epn').value.trim(),h=$('#eph').value.trim().replace(/^@/,'').replace(/[^\w.]/g,'').toLowerCase();if(!n||!h){toast('Имя и имя пользователя обязательны');break}
   Object.assign(S.me,{name:n,handle:h,bio:$('#epb').value.trim(),img:ep.img,h:ep.h});if(S.settings.biz)S.me.biz={cat:$('#epc').value.trim(),phone:$('#epp').value.trim(),addr:$('#epa').value.trim()};save();closeSh();render(1);if(await API.profile())toast('Профиль обновлён');break}
  case 'close':closeSh();break;
- case 'logout':{if(!confirm('Выйти из аккаунта на этом устройстве?'))break;try{if(CALL)await endCall('ended');const {error}=await sb.auth.signOut({scope:'local'});if(error){toast('Не удалось выйти. Повторите попытку.');break}SERVER_UNREAD={};HISTORY_PAGES.clear();HISTORY_END.clear();HISTORY_LOADING.clear();window.NuoChatLive?.leave();window.NuoChatLive?.stopReads();location.reload()}catch(_){toast('Не удалось выйти. Повторите попытку.')}break;}
+ case 'logout':{if(!confirm('Выйти из аккаунта на этом устройстве?'))break;try{if(CALL)await endCall('ended');await nuoDisablePush(true);const {error}=await sb.auth.signOut({scope:'local'});if(error){toast('Не удалось выйти. Повторите попытку.');break}SERVER_UNREAD={};HISTORY_PAGES.clear();HISTORY_END.clear();HISTORY_LOADING.clear();window.NuoChatLive?.leave();window.NuoChatLive?.stopReads();location.reload()}catch(_){toast('Не удалось выйти. Повторите попытку.')}break;}
  case 'securitypw':openSh('<h4>Смена пароля</h4><form id="securitypwf" class="authf sbody"><div class="field">Текущий пароль<input name="current" type="password" autocomplete="current-password" required></div><div class="field">Новый пароль<input name="next" type="password" minlength="8" autocomplete="new-password" required></div><div class="field">Повторите новый пароль<input name="repeat" type="password" minlength="8" autocomplete="new-password" required></div><button class="btn w">Сохранить</button></form>');break;
  case 'securityothers':{if(!confirm('Завершить все остальные сессии?'))break;try{const {error}=await sb.auth.signOut({scope:'others'});toast(error?'Не удалось завершить сессии':'Другие сессии завершены')}catch(_){toast('Нет связи с сервером')}break;}
  case 'aumode':AU.mode=AU.mode==='up'?'in':'up';authUI();break;
@@ -1842,7 +1842,9 @@ document.addEventListener('click',async e=>{const t=e.target.closest('[data-a]')
  case 'gh':gh=+t.dataset.h;document.querySelectorAll('[data-a=gh]').forEach(c=>c.classList.toggle('on',c===t));break;
  case 'savegrp':{const n=$('#gn').value.trim();if(!n){toast('Введите название');break}const ng=await API.newGroup(n,$('#gd').value.trim(),gh);if(!ng)break;const id=ng.id;S.groups[id]=ng;save();go('group',{grp:id});toast('Созвездие создано');break}
  case 'delgrp':{const id=t.dataset.g;API.delGroup(id);S.posts.forEach(x=>{if(x.g===id)delete x.g});delete S.groups[id];save();go('feed',{tab:'grp'});toast('Созвездие удалено');break}
- case 'tg':{const k=t.dataset.k;S.settings[k]=!S.settings[k];save();t.querySelector('.tg').classList.toggle('on',S.settings[k]);t.setAttribute('aria-checked',S.settings[k]);if(k==='priv'){S.me.priv=S.settings.priv;API.profile();toast(S.settings.priv?'Новые подписчики теперь приходят как запросы':'Аккаунт снова открыт')}if(k==='quiet'||k==='reduceMotion')applySet();if(k==='big'||k==='biz')render(1);break}
+ case 'pushon':await nuoEnablePush();break;
+ case 'pushoff':await nuoDisablePush();break;
+ case 'tg':{const k=t.dataset.k;S.settings[k]=!S.settings[k];save();t.querySelector('.tg').classList.toggle('on',S.settings[k]);t.setAttribute('aria-checked',S.settings[k]);if(k==='priv'){S.me.priv=S.settings.priv;API.profile();toast(S.settings.priv?'Новые подписчики теперь приходят как запросы':'Аккаунт снова открыт')}if(k==='quiet'||k==='reduceMotion')applySet();if(k==='big'||k==='biz')render(1);if(['nLike','nCmt','nFol','nMsg','nCall'].includes(k))nuoSyncPush();break}
  case 'theme':S.settings.theme=t.dataset.k;save();applySet();render(1);break;
  case 'acc':S.settings.accent=t.dataset.c;save();applySet();render(1);break;
  case 'reset':openSh(`<h4>Сбросить все данные?</h4><p style="padding:0 24px 16px;margin:0;text-align:center;color:var(--mute)">Настройки, черновики и кошелёк на этом устройстве будут сброшены. Ваши посты и сообщения на сервере останутся.</p><div class="acts"><button data-a="close">Отмена</button><button data-a="doreset" style="background:#e5352b;color:#fff">Сбросить</button></div>`);break;
@@ -1909,6 +1911,51 @@ function drawOB(){const logo=document.querySelector('.brand svg')?.outerHTML.rep
  if(OB===1)$('#obf').onchange=e=>readImg(e.target.files[0],u=>{S.me.img=u;save();drawOB();API.profile().then(()=>drawOB())})}
 let CALL=null;
 
+let nuoPushReg=null,nuoPushBusy=false;
+function nuoPushSupported(){return isSecureContext&&'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window}
+function nuoPushPrefs(){return Object.fromEntries(['nLike','nCmt','nFol','nMsg','nCall'].map(k=>[k,S.settings[k]!==false]))}
+function nuoPushKey(key){const b=atob(key.replace(/-/g,'+').replace(/_/g,'/').padEnd(Math.ceil(key.length/4)*4,'='));return Uint8Array.from(b,x=>x.charCodeAt(0))}
+async function nuoPushRegistration(){
+ if(!nuoPushSupported())return null;
+ if(nuoPushReg)return nuoPushReg;
+ const r=await navigator.serviceWorker.register('/sw.js',{scope:'/'});
+ nuoPushReg=r.active?r:await Promise.race([navigator.serviceWorker.ready,new Promise((_,reject)=>setTimeout(()=>reject(Error('Service worker timeout')),8000))]);
+ return nuoPushReg;
+}
+async function nuoSavePush(sub){
+ const data=sub.toJSON();
+ if(!MYID||!data.keys?.p256dh||!data.keys?.auth)throw Error('Нет данных подписки');
+ await q(sb.rpc('save_push',{p_endpoint:sub.endpoint,p_p256dh:data.keys.p256dh,p_auth:data.keys.auth,p_prefs:nuoPushPrefs()}));
+}
+async function nuoEnablePush(){
+ if(!MYID||nuoPushBusy)return;
+ if(!nuoPushSupported()){toast('Откройте Nuo в Chrome или установленной веб-версии. Для APK потребуется нативная поддержка уведомлений.');return}
+ nuoPushBusy=true;
+ try{
+  if(await Notification.requestPermission()!=='granted'){toast('Разрешите уведомления в настройках браузера');return}
+  const reg=await nuoPushRegistration();
+  let sub=await reg.pushManager.getSubscription();
+  if(!sub){const r=await sb.functions.invoke('push',{body:{action:'key'}});if(r.error||!r.data?.key)throw Error('Нет ключа');sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:nuoPushKey(r.data.key)})}
+  await nuoSavePush(sub);toast('Push-уведомления включены');
+ }catch(e){toast('Не удалось включить уведомления. Проверьте разрешения и интернет.')}
+ finally{nuoPushBusy=false}
+}
+async function nuoSyncPush(){
+ if(!MYID||!nuoPushSupported()||Notification.permission!=='granted'||nuoPushBusy)return;
+ try{const reg=await nuoPushRegistration(),sub=await reg.pushManager.getSubscription();if(sub)await nuoSavePush(sub)}catch(e){console.warn('[Nuo] push sync',e.name)}
+}
+async function nuoDisablePush(silent=false){
+ if(!nuoPushSupported())return;
+ if(nuoPushBusy){if(silent)throw Error('Подождите завершения настройки уведомлений');return}
+ nuoPushBusy=true;
+ try{
+  const reg=await navigator.serviceWorker.getRegistration('/'),sub=await reg?.pushManager.getSubscription();
+  if(sub){const endpoint=sub.endpoint;const ok=await sub.unsubscribe();if(!ok&&await reg.pushManager.getSubscription())throw Error('Не удалось отменить подписку');try{await q(sb.rpc('drop_push',{p_endpoint:endpoint}))}catch(e){}}
+  if(!silent)toast('Push-уведомления отключены');
+ }catch(e){if(silent)throw e;toast('Не удалось отключить уведомления')}
+ finally{nuoPushBusy=false}
+}
+if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('message',e=>{if(e.data?.type==='nuo-incoming')nuoPollCalls();else if(e.data?.type==='nuo-notification'&&MYID)refresh()});
 function nuoCallStatus(c,text){if(CALL===c){const e=$('#cst');if(e)e.textContent=text}}
 function nuoCallUI(c,incoming=false){
  const u=U(c.peer);
@@ -2595,8 +2642,8 @@ function pwSheet(){openSh(`<h4>Новый пароль</h4><form class="cin" id=
 let STARTED=0;
 async function start(user){if(STARTED)return;STARTED=1;MYID=user.id;EMAIL=user.email||'';let L=null;try{L=JSON.parse(localStorage.getItem('lumora.local.'+MYID))}catch(e){}Object.assign(S,emptyLocal(),L||{});S.settings={...SET0,...(L?.settings||{})};
  $('#boot').classList.add('open');try{await loadAll()}catch(e){fail(e,'Не удалось загрузить данные')}$('#boot').classList.remove('open');$('#auth').classList.remove('open');$('#auth').innerHTML='';
- applySet();Object.assign(V,{v:'feed',tab:S.following.length?'fol':'for',prof:'me'});render();if(S.lang!=='ru')tr(document.body);realtime();window.NuoChatLive?.watchReads();if(!S.onb)onboarding();else openNuoLink()}
-function openNuoLink(){const params=new URLSearchParams(location.search),pid=params.get('p'),handle=params.get('u');if(pid){const p=findP(pid);if(!p||!vis(p)){toast('Публикация недоступна');return}if(S.reels.includes(p)){go('reels');requestAnimationFrame(()=>[...document.querySelectorAll('.reel')].find(x=>x.dataset.id===p.id)?.scrollIntoView({block:'start',behavior:'instant'}))}else openSh('<div class="sbody">'+postHTML(p)+'</div>')}else if(handle){const id=byH(handle.replace(/^@/,''));if(id&&!S.blocked.includes(id))go('profile',{prof:id,ptab:'posts'});else toast('Профиль недоступен')}}
+ applySet();Object.assign(V,{v:'feed',tab:S.following.length?'fol':'for',prof:'me'});render();if(S.lang!=='ru')tr(document.body);realtime();window.NuoChatLive?.watchReads();nuoSyncPush();nuoPollCalls();if(!S.onb)onboarding();else openNuoLink()}
+function openNuoLink(){if(new URLSearchParams(location.search).get('incoming')==='1'){nuoPollCalls();return}const params=new URLSearchParams(location.search),pid=params.get('p'),handle=params.get('u');if(pid){const p=findP(pid);if(!p||!vis(p)){toast('Публикация недоступна');return}if(S.reels.includes(p)){go('reels');requestAnimationFrame(()=>[...document.querySelectorAll('.reel')].find(x=>x.dataset.id===p.id)?.scrollIntoView({block:'start',behavior:'instant'}))}else openSh('<div class="sbody">'+postHTML(p)+'</div>')}else if(handle){const id=byH(handle.replace(/^@/,''));if(id&&!S.blocked.includes(id))go('profile',{prof:id,ptab:'posts'});else toast('Профиль недоступен')}}
 applySet();render();
 sb=window.supabase?.createClient(SBURL,SBKEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
 if(!sb){$('#boot').classList.remove('open');toast('Не удалось загрузить Nuo. Проверьте интернет и обновите страницу.')}else{
