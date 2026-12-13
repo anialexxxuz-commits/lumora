@@ -1520,7 +1520,7 @@ function pwSheet(){openSh(`<h4>Новый пароль</h4><form class="cin" id=
 let STARTED=0;
 async function start(user){if(STARTED)return;STARTED=1;MYID=user.id;EMAIL=user.email||'';let L=null;try{L=JSON.parse(localStorage.getItem('lumora.local.'+MYID))}catch(e){}Object.assign(S,emptyLocal(),L||{});S.settings={...SET0,...(L?.settings||{})};
  $('#boot').classList.add('open');try{await loadAll()}catch(e){fail(e,'Не удалось загрузить данные')}$('#boot').classList.remove('open');$('#auth').classList.remove('open');$('#auth').innerHTML='';
- applySet();Object.assign(V,{v:'feed',tab:S.following.length?'fol':'for'});render();if(S.lang!=='ru')tr(document.body);realtime();if(!S.onb)onboarding()}
+ applySet();Object.assign(V,{v:'feed',tab:S.following.length?'fol':'for'});render();if(S.lang!=='ru')tr(document.body);realtime();window.NuoChatLive?.watchReads();if(!S.onb)onboarding()}
 applySet();render();
 sb=window.supabase?.createClient(SBURL,SBKEY);
 if(!sb){$('#boot').classList.remove('open');toast('Не удалось загрузить Nuo. Проверьте интернет и обновите страницу.')}else{
