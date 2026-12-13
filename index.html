@@ -78,6 +78,14 @@ input,textarea{font:inherit;font-size:16px;color:var(--ink)}
 #toast{background:var(--ink);color:var(--bg);box-shadow:0 6px 22px #0002}
 .nuo-reduced #nav button[data-n] svg{transition:none;transform:none}
 @media(prefers-reduced-motion:reduce){#nav button[data-n] svg{transition:none;transform:none}}
+</style><style>
+.nuo-search-tabs,.nuo-recent{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:8px 14px 12px}
+.nuo-search-tabs button,.nuo-recent button{flex:none;border-radius:20px;padding:9px 15px;background:var(--soft);font-size:13px;font-weight:700;color:var(--mute)}
+.nuo-search-tabs button.on{background:var(--pri);color:white}
+.nuo-search-heading{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.nuo-search-heading button{font-size:13px;color:var(--pri);padding:8px}
+.nuo-search-clear[hidden]{display:none!important}
+.grid.nuo-reel-grid>button{aspect-ratio:3/4;grid-row:auto}
 </style></head>
 <body>
 <style>
@@ -824,7 +832,7 @@ function accts(){try{return JSON.parse(localStorage.getItem('lumora.accts')||'[]
 let S=emptyS();
 migrate();
 const save=()=>{if(!MYID)return;try{const o={};LKEYS.forEach(k=>o[k]=S[k]);localStorage.setItem('lumora.local.'+MYID,JSON.stringify(o));return;const L=accts().filter(x=>x.k!==KEY);L.push({k:KEY,name:S.me.name,handle:S.me.handle,h:S.me.h,img:(S.me.img||'').length<80000?S.me.img:''});localStorage.setItem('lumora.accts',JSON.stringify(L.sort((a,b)=>a.k<b.k?-1:1)))}catch(e){toast('Память браузера заполнена — часть изменений не сохранится')}};
-const V={v:'feed',tab:'for',aura:'',q:'',chat:'',prof:'me',ptab:'posts'};
+const V={v:'feed',tab:'for',aura:'',q:'',searchType:'all',chat:'',prof:'me',ptab:'posts'};
 const U=id=>(id==='me'?S.me:String(id).startsWith('gc_')?S.gchats[id]:S.users[id])||{name:'Удалено',handle:'',h:0};
 const fmt=n=>n>=1e6?(n/1e6).toFixed(1).replace('.0','')+'M':n>=1e4?Math.round(n/1e3)+'K':n>=1e3?(n/1e3).toFixed(1).replace('.0','')+'K':String(n);
 const ago=t=>{const s=(Date.now()-t)/1e3;return s<60?'сейчас':s<3600?Math.floor(s/60)+' мин':s<86400?Math.floor(s/3600)+' ч':Math.floor(s/86400)+' д'};
@@ -891,18 +899,20 @@ function reels(){if(!S.reels.length)return `<div class="empty nuo-reels-empty"><
  <div class="rside"><button data-a="like" class="${r.liked?'on':''}"><span>${'<svg width="26" height="26" viewBox="0 0 24 24" fill="'+(r.liked?'currentColor':'none')+'" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8Z"/></svg>'}</span><span>${fmt(r.likes)}</span></button><button data-a="cmt"><span>${ic('cmt',26)}</span><span>${fmt(r.comments.length)}</span></button><button data-a="rep" class="${r.reposted?'on':''}"><span>${ic('rep',26)}</span><span>${fmt(r.reposts)}</span></button><button data-a="share"><span>${ic('share',26)}</span><span>Поделиться</span></button></div>
  <div class="nuo-reel-tools">${r.vid?`<button data-a="mute" aria-label="Звук"><span>${ic('vol',20)}</span></button>`:r.mus!=null?`<button data-a="rmus" aria-label="Звук"><span>${ic('music',20)}</span></button>`:''}${r.u==='me'?'<button data-a="reeloptions" aria-label="Управление рилсом">⋯</button>':''}</div><div class="rbar"><i></i></div></section>`}).join('')}</div>`}
 
-function search(){return `<div class="sbar" style="display:flex;gap:6px;align-items:center"><label style="flex:1">${ic('search',20)}<input id="sq" type="search" placeholder="Люди, посты, #теги" value="${esc(V.q)}" autocomplete="off"></label><button class="tb" data-a="go" data-v="map" aria-label="Карта постов">${ic('map',22)}</button></div><div id="sres">${sres()}</div>`}
-function sres(){const q=V.q.trim().toLowerCase();
- if(!q){const tags={};allPosts().forEach(p=>(p.text.match(/#[\p{L}\d_]+/gu)||[]).forEach(t=>tags[t]=(tags[t]||0)+p.likes));
-  const ex=[...allPosts()].sort((a,b)=>b.likes-a.likes);
-  return rating()+`<div class="sec"><h3>В тренде</h3><div class="trend">${Object.entries(tags).sort((a,b)=>b[1]-a[1]).map(([t,n])=>`<button data-a="tag" data-t="${esc(t.slice(1))}">${esc(t)}<small>${fmt(n)}</small></button>`).join('')}</div></div>
-  <div class="sec"><h3>Интересные люди</h3>${Object.keys(S.users).slice(0,4).map(userRow).join('')}</div>
+function rememberSearch(){const q=V.q.trim().slice(0,100);if(!q)return;S.recentSearches=[q,...(S.recentSearches||[]).filter(x=>x.toLowerCase()!==q.toLowerCase())].slice(0,8);save()}
+function search(){return `<div class="sbar" style="display:flex;gap:6px;align-items:center"><label style="flex:1">${ic('search',20)}<input id="sq" type="search" placeholder="Люди, посты, рилсы" maxlength="100" enterkeyhint="search" value="${esc(V.q)}" autocomplete="off"></label><button class="tb" data-a="go" data-v="map" aria-label="Карта постов">${ic('map',22)}</button><button class="tb nuo-search-clear" data-a="searchclear" aria-label="Очистить поиск" ${V.q?'':'hidden'}>${ic('x',20)}</button></div><div class="nuo-search-tabs">${[['all','Все'],['people','Люди'],['posts','Посты'],['reels','Рилсы'],['groups','Созвездия']].map(([k,t])=>`<button class="${V.searchType===k?'on':''}" data-a="searchtype" data-k="${k}" aria-pressed="${V.searchType===k}">${t}</button>`).join('')}</div><div id="sres">${sres()}</div>`}
+function sres(){const q=V.q.trim().toLowerCase(),type=V.searchType||'all',show=k=>type==='all'||type===k;
+ const rec=!q&&(S.recentSearches||[]).length?`<div class="sec"><div class="nuo-search-heading"><h3>Недавние запросы</h3><button data-a="searchhistoryclear">Очистить</button></div><div class="nuo-recent">${S.recentSearches.map((x,i)=>`<button data-a="searchrecent" data-i="${i}">${esc(x)}</button>`).join('')}</div></div>`:'';
+ if(!q&&type==='all'){const tags={};allPosts().forEach(p=>(p.text.match(/#[\p{L}\d_]+/gu)||[]).forEach(t=>tags[t]=(tags[t]||0)+p.likes));
+  const ex=[...allPosts(),...S.reels.filter(vis)].sort((a,b)=>b.likes-a.likes).slice(0,30);
+  return rec+rating()+`<div class="sec"><h3>В тренде</h3><div class="trend">${Object.entries(tags).sort((a,b)=>b[1]-a[1]).map(([t,n])=>`<button data-a="tag" data-t="${esc(t.slice(1))}">${esc(t)}<small>${fmt(n)}</small></button>`).join('')}</div></div>
+  <div class="sec"><h3>Интересные люди</h3>${Object.keys(S.users).filter(id=>!S.blocked.includes(id)).slice(0,4).map(userRow).join('')}</div>
   <div class="sec"><h3>Обзор</h3><div class="grid">${ex.map(gridItem).join('')}</div></div>`}
- const us=Object.keys(S.users).filter(id=>{const u=U(id);return (u.name+' '+u.handle+' '+u.bio).toLowerCase().includes(q.replace(/^@/,''))});
- const ps=allPosts().filter(p=>p.text.toLowerCase().includes(q)||(U(p.u).name.toLowerCase().includes(q)));
- const gs=Object.values(S.groups).filter(g=>(g.name+' '+g.desc).toLowerCase().includes(q));
- if(!us.length&&!ps.length&&!gs.length)return `<div class="empty"><b>Ничего не найдено</b>Попробуйте другой запрос</div>`;
- return `${us.length?`<div class="sec"><h3>Люди</h3>${us.map(userRow).join('')}</div>`:''}${gs.length?`<div class="sec"><h3>Созвездия</h3>${gs.map(g=>`<button class="row" data-a="grp" data-g="${g.id}"><span class="av" style="--h:${g.h};width:50px;height:50px">${ic('users',22)}</span><span class="tx"><b>${esc(g.name)}</b><small>${fmt(g.members+(g.joined?1:0))} участников</small></span></button>`).join('')}</div>`:''}${ps.length?`<div class="sec"><h3>Посты · ${ps.length}</h3>${ps.map(p=>postHTML(p)).join('')}</div>`:''}`}
+ const us=show('people')?Object.keys(S.users).filter(id=>{const u=U(id);return !S.blocked.includes(id)&&(u.name+' '+u.handle+' '+u.bio).toLowerCase().includes(q.replace(/^@/,''))}):[];
+ const ps=show('posts')?allPosts().filter(p=>[p.text,U(p.u).name,U(p.u).handle].join(' ').toLowerCase().includes(q.replace(/^@/,''))):[];const reels=show('reels')?S.reels.filter(p=>vis(p)&&[p.text,p.music,U(p.u).name,U(p.u).handle].join(' ').toLowerCase().includes(q.replace(/^@/,''))):[];
+ const gs=show('groups')?Object.values(S.groups).filter(g=>(g.name+' '+g.desc).toLowerCase().includes(q)):[];
+ if(!us.length&&!ps.length&&!gs.length&&!reels.length)return rec+`<div class="empty"><b>Ничего не найдено</b>Попробуйте другой запрос</div>`;
+ return rec+`${reels.length?`<div class="sec"><h3>Рилсы · ${reels.length}</h3><div class="grid nuo-reel-grid">${reels.map(gridItem).join('')}</div></div>`:''}${us.length?`<div class="sec"><h3>Люди</h3>${us.map(userRow).join('')}</div>`:''}${gs.length?`<div class="sec"><h3>Созвездия</h3>${gs.map(g=>`<button class="row" data-a="grp" data-g="${g.id}"><span class="av" style="--h:${g.h};width:50px;height:50px">${ic('users',22)}</span><span class="tx"><b>${esc(g.name)}</b><small>${fmt(g.members+(g.joined?1:0))} участников</small></span></button>`).join('')}</div>`:''}${ps.length?`<div class="sec"><h3>Посты · ${ps.length}</h3>${ps.map(p=>postHTML(p)).join('')}</div>`:''}`}
 function userRow(id){const u=U(id),f=S.following.includes(id);return `<div class="row">${`<button data-a="prof" data-u="${id}">${av(id,50)}</button>`}<div class="tx" data-a="prof" data-u="${id}"><b>${esc(u.name)}${vf(id)}</b><small>@${esc(u.handle)} · ${fmt(u.fol)} подписчиков</small></div><button class="btn ${f?'ghost':''}" data-a="follow" data-u="${id}">${f?'Вы подписаны':'Подписаться'}</button></div>`}
 function gridItem(p){const h=AURA[p.aura]??14;return `<button data-a="open" data-id="${p.id}" aria-label="Открыть">${p.openAt>Date.now()||(p.excl&&p.u!=='me'&&!S.subs.includes(p.u))?`<span class="gt" style="--h:42;display:grid;gap:6px;justify-items:center">${ic('lock',28)}${p.openAt>Date.now()?'Капсула':'Для спонсоров'}</span>`:p.poll&&p.noart?`<span class="gt" style="--h:${h};display:grid;gap:6px;justify-items:center">${ic('poll',28)}${esc((p.text||'Опрос').slice(0,50))}</span>`:p.vid&&!p.img?`<span class="nuo-video-cover"><video src="${esc(p.vid)}#t=0.1" preload="metadata" muted playsinline aria-hidden="true"></video><span class="nuo-video-mark">${ic('reels',18)}</span></span>`:p.noart&&!p.img&&!p.imgs?.length?`<span class="gt" style="--h:${h}">${esc((p.text||'').slice(0,70))}</span>`:media(p)}${V.v==='profile'&&U(p.u).pinned===p.id?`<span class="gpin">${ic('pin',16,2.4)}</span>`:''}</button>`}
 
@@ -946,9 +956,9 @@ function profile(){const id=V.prof,u=U(id),mine=id==='me',f=S.following.includes
  const ps=(mine?S.posts:allPosts()).filter(p=>p.u===id||p.co===id).sort((a,b)=>b.time-a.time);if(u.pinned){const pi=ps.findIndex(p=>p.id===u.pinned);if(pi>0)ps.unshift(ps.splice(pi,1)[0])}
  const ing=mine?S.following.length:u.ing,fol=u.fol+(f?1:0),shop=u.shop||[];
  let grid=[],extra='';
- if(V.ptab==='posts')grid=ps;else if(V.ptab==='reels')grid=S.reels.filter(r=>r.u===id);else if(V.ptab==='rep')grid=S.reposts.map(r=>findP(r.id)).filter(Boolean);else if(V.ptab==='saved'){extra=`<div class="chips" style="padding-top:12px"><button class="chip ${!V.folder?'on':''}" style="--h:14" data-a="fold" data-f="">Все</button>${S.folders.map(x=>`<button class="chip ${V.folder===x?'on':''}" style="--h:198" data-a="fold" data-f="${esc(x)}">${ic('save',14,2.2)}${esc(x)}</button>`).join('')}</div>`;grid=S.posts.filter(p=>p.saved&&(!V.folder||p.folder===V.folder))}
+ if(V.ptab==='posts')grid=ps;else if(V.ptab==='reels')grid=S.reels.filter(r=>r.u===id);else if(V.ptab==='rep')grid=S.reposts.map(r=>findP(r.id)).filter(Boolean);else if(V.ptab==='saved'){extra=`<div class="chips" style="padding-top:12px"><button class="chip ${!V.folder?'on':''}" style="--h:14" data-a="fold" data-f="">Все</button>${S.folders.map(x=>`<button class="chip ${V.folder===x?'on':''}" style="--h:198" data-a="fold" data-f="${esc(x)}">${ic('save',14,2.2)}${esc(x)}</button>`).join('')}</div>`;grid=[...S.posts,...S.reels].filter(p=>p.saved&&(!V.folder||p.folder===V.folder)&&vis(p))}
  const tabs=[['posts','grid','Посты'],['reels','reels','Рилсы']];if(shop.length||mine)tabs.push(['shop','bag','Магазин']);if(mine)tabs.push(['rep','rep','Репосты'],['saved','save','Сохранённое']);
- const body=V.ptab==='shop'?shopHTML(id):grid.length?`<div class="grid">${grid.map(gridItem).join('')}</div>`:`<div class="empty"><b>Здесь пока ничего нет</b>${mine&&V.ptab==='posts'?'<button class="btn" style="margin-top:14px" data-a="compose">Создать первый пост</button>':''}</div>`;
+ const body=V.ptab==='shop'?shopHTML(id):grid.length?`<div class="grid ${V.ptab==='reels'?'nuo-reel-grid':''}">${grid.map(gridItem).join('')}</div>`:`<div class="empty"><b>Здесь пока ничего нет</b>${mine&&V.ptab==='posts'?'<button class="btn" style="margin-top:14px" data-a="compose">Создать первый пост</button>':''}</div>`;
  return `<div class="pin pin-clean">${av(id,96)}<div class="pname" ${mine?'data-a="accts"':''}>${esc(u.name)}${vf(id)}${mine?ic('chevd',18,2.4):''}${mine&&S.settings.priv?`<span class="lock">${ic('lock',18)}</span>`:''}${!mine&&S.close.includes(id)?` <span class="atag cl">${ic('users',12,2.4)} Близкие</span>`:''}</div><div class="phand">@${esc(u.handle)}${mine&&S.verifyReq&&!u.verified?' · заявка на галочку отправлена':''}</div>${bizCat(id)}${u.bio?`<p class="pbio">${rich(u.bio)}</p>`:''}${bizBtns(id)}
  <div class="stats"><div><b>${fmt(ps.length)}</b><span>посты</span></div><div><b>${fmt(fol)}</b><span>подписчики</span></div><div><b>${fmt(ing)}</b><span>подписки</span></div></div>
  <div class="pbtn">${mine?`<button class="btn" data-a="editp">${ic('edit',18)} Профиль</button><button class="btn ghost" data-a="go" data-v="stats">${ic('chart',18)} Статистика</button><button class="btn ghost" style="flex:none;width:44px;padding:0" data-a="sharep" aria-label="Поделиться">${ic('link',18)}</button>`:bl?`<button class="btn ghost" data-a="block" data-u="${id}">Разблокировать</button>`:`<button class="btn ${f?'ghost':''}" data-a="follow" data-u="${id}">${f?'Вы подписаны':'Подписаться'}</button><button class="btn ghost" data-a="openchat" data-u="${id}">${ic('chat',18)} Написать</button>`}</div>
@@ -1121,7 +1131,7 @@ function render(keep){const v=V.v,el=$('#view'),oldReels=v==='reels'&&keep?el.qu
  if(!keep){window.scrollTo({top:0,left:0,behavior:'instant'});el.scrollTop=0;document.documentElement.scrollTop=0;document.body.scrollTop=0;}
  if(v==='chat'){queueMicrotask(()=>window.NuoChatLive?.enter());const ms=$('#msgs');ms.scrollTop=ms.scrollHeight;const ci=$('#ci');ci.oninput=()=>{const e=!ci.value.trim();$('#csend').hidden=e;$('#cf [data-a=rec]').hidden=!e};$('#cimg').onchange=e=>readImg(e.target.files[0],u=>pushMsg({img:u}));$('#csi').oninput=e=>{const q=e.target.value.toLowerCase();document.querySelectorAll('#msgs .m').forEach(x=>x.hidden=!!q&&!x.textContent.toLowerCase().includes(q))}}
  hyd();if(v==='map'){const w=$('.mapw');if(w)w.scrollLeft=w.scrollWidth*.68-w.clientWidth/2}
- if(v==='search'){const i=$('#sq');i.oninput=()=>{V.q=i.value;$('#sres').innerHTML=sres()}}}
+ if(v==='search'){const i=$('#sq');i.oninput=()=>{V.q=i.value;$('#sres').innerHTML=sres();$('.nuo-search-clear').hidden=!V.q};i.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();rememberSearch();i.blur()}}}}
 /* Nuo Motion: native Web Animations API, no dependency or forced reflow. */
 const NuoMotion={
  reduced:()=>!!S.settings.reduceMotion||window.matchMedia?.('(prefers-reduced-motion: reduce)').matches||false,
@@ -1278,7 +1288,12 @@ function sendMsg(id,msg){const m={f:'me',pending:true,time:Date.now(),...(S.disa
 
 let lastTap=0,lastTapTarget=null,reelTapTimer;
 document.addEventListener('click',async e=>{const t=e.target.closest('[data-a]');if(!t)return;const a=t.dataset.a,box=t.closest('[data-id]'),pid=t.dataset.id||box?.dataset.id,p=pid&&findP(pid);
+ if(V.v==='search'&&t.closest('#sres')&&['prof','open','grp'].includes(a))rememberSearch();
  switch(a){
+ case 'searchtype':V.searchType=t.dataset.k;render(1);break;
+ case 'searchclear':V.q='';render(1);$('#sq')?.focus();break;
+ case 'searchhistoryclear':S.recentSearches=[];save();render(1);break;
+ case 'searchrecent':V.q=S.recentSearches[+t.dataset.i]||'';V.searchType='all';render(1);break;
  case 'go':go(t.dataset.v,t.dataset.v==='profile'?{prof:'me',ptab:'posts'}:{});break;
  case 'tab':V.tab=t.dataset.t;render(1);break;
  case 'af':V.aura=t.dataset.t;render(1);break;
@@ -1298,8 +1313,8 @@ document.addEventListener('click',async e=>{const t=e.target.closest('[data-a]')
  case 'sharep':{const url=location.origin+'/?u='+S.me.handle;try{navigator.clipboard.writeText(url).then(()=>toast('Ссылка на профиль скопирована'),()=>toast(url))}catch(_){toast(url)}break}
  case 'sendp':if(t.classList.contains('sent'))break;sendMsg(t.dataset.u,{p:pid,t:''});t.classList.add('sent');t.querySelector('span:last-child').textContent='Отправлено';break;
  case 'follow':{const id=t.dataset.u,i=S.following.indexOf(id);if(i>=0){S.following.splice(i,1);API.follow(id,0)}else{S.following.push(id);API.follow(id,1);toast(U(id).priv?'Запрос на подписку отправлен':`Вы подписались на ${U(id).name}`)}save();if($('#ob').classList.contains('open')){render(1);drawOB();break}closeSh();render(1);break}
- case 'tag':V.q='#'+t.dataset.t;go('search');break;
- case 'open':if(!S.posts.includes(p)){go('reels');setTimeout(()=>document.querySelector(`.reel[data-id="${p.id}"]`)?.scrollIntoView(),60);break}openSh(`<div class="sbody">${postHTML(p)}</div>`);break;
+ case 'tag':V.q='#'+t.dataset.t;V.searchType='all';go('search');break;
+ case 'open':if(!p)break;if(!S.posts.includes(p)){go('reels');setTimeout(()=>document.querySelector(`.reel[data-id="${p.id}"]`)?.scrollIntoView(),60);break}openSh(`<div class="sbody">${postHTML(p)}</div>`);break;
  case 'openchat':S.chats[t.dataset.u]=S.chats[t.dataset.u]||[];closeAura2();go('chat',{chat:t.dataset.u});break;
  case 'compose':compose();break;
  case 'caura':draft.aura=t.dataset.t;document.querySelectorAll('[data-a=caura]').forEach(c=>c.classList.toggle('on',c===t));break;
@@ -1657,7 +1672,7 @@ async function recentChatMessages(ids){
 }
 async function upl(x){if(!x)return x;if(typeof x==='string'&&!x.startsWith('data:')&&!x.startsWith('blob:'))return x;const blob=typeof x==='string'?await (await fetch(x)).blob():x;const ty=(blob.type||'application/octet-stream').split(';')[0],ext={'image/jpeg':'jpg','image/png':'png','image/webp':'webp','image/gif':'gif','video/mp4':'mp4','video/webm':'webm','video/quicktime':'mov','audio/webm':'webm','audio/ogg':'ogg','audio/mpeg':'mp3','audio/mp4':'m4a','audio/wav':'wav'}[ty]||'bin';
  const path=`${MYID}/${Date.now()}-${Math.random().toString(36).slice(2,8)}.${ext}`;const {error}=await sb.storage.from('media').upload(path,blob,{contentType:ty});if(error)throw error;return sb.storage.from('media').getPublicUrl(path).data.publicUrl}
-function emptyLocal(){return{settings:{...SET0},seen:[],drafts:[],folders:[],wallet:500,whist:[],subs:[],lang:'ru',interests:[],pinChats:[],archived:[],disap:{},auraArch:[],onb:false,superDay:'',superPost:'',mDay:'',mAt:0,mDone:'',memHide:'',hidden:'',lastRead:{},hiddenPosts:[],verifyReq:false}}
+function emptyLocal(){return{settings:{...SET0},seen:[],drafts:[],folders:[],wallet:500,whist:[],subs:[],lang:'ru',interests:[],pinChats:[],archived:[],disap:{},auraArch:[],onb:false,superDay:'',superPost:'',mDay:'',mAt:0,mDone:'',memHide:'',hidden:'',lastRead:{},hiddenPosts:[],recentSearches:[],verifyReq:false}}
 const LKEYS=Object.keys(emptyLocal());
 function emptyS(){return{...emptyLocal(),v2:1,v3:1,v4:1,me:{id:'me',name:'',handle:'',bio:'',h:14,img:'',fol:0,ing:0,shop:[],hl:[]},users:{},following:[],posts:[],reels:[],auras:{},reposts:[],chats:{},gchats:{},notifs:[],groups:{},blocked:[],close:[],reqs:[],lives:[]}}
 function mapPost(r){const x=r.extra||{},md=r.media||[],t=Date.parse(r.publish_at);
