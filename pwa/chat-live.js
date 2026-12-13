@@ -1,7 +1,7 @@
 // Private per-conversation presence, typing and persisted read receipts.
 (function(){
  'use strict';
- let channel=null,conv=null,lastTyping=0,typingTimer=null,epoch=0,connecting=false,readsChannel=null,readsUser=null;
+ let channel=null,conv=null,lastTyping=0,typingTimer=null,epoch=0,connecting=false,readsChannel=null,readsUser=null,readsRetry=null,readsAttempts=0;
  const $=s=>document.querySelector(s);
  const ready=()=>typeof MYID!=='undefined'&&MYID&&typeof sb!=='undefined'&&sb;
  const uuid=s=>/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(s||'');
@@ -34,13 +34,27 @@
    if(changed){save();if(V.v==='chat'&&V.chat===key)updateReceipts(row.conv_id,key)}
   }
  }
+ function stopReads(){
+  if(readsRetry){clearTimeout(readsRetry);readsRetry=null}
+  if(readsChannel){const old=readsChannel;readsChannel=null;if(sb)sb.removeChannel(old).catch(()=>{})}
+  readsUser=null;readsAttempts=0;
+ }
  function watchReads(){
-  if(!ready()||readsUser===MYID&&readsChannel)return;
-  if(readsChannel){const old=readsChannel;readsChannel=null;sb.removeChannel(old).catch(()=>{})}
+  if(!ready()||!navigator.onLine)return;
+  if(readsUser===MYID&&readsChannel)return;
+  stopReads();
   readsUser=MYID;
-  const ch=sb.channel('nuo-read-sync-'+MYID)
-   .on('postgres_changes',{event:'*',schema:'public',table:'conversation_reads'},e=>syncReadEvent(e.new))
-   .subscribe();
+  const user=MYID;
+  const ch=sb.channel('nuo-read-sync-'+user)
+   .on('postgres_changes',{event:'*',schema:'public',table:'conversation_reads'},e=>{if(MYID===user)syncReadEvent(e.new)})
+   .subscribe(status=>{
+    if(readsChannel!==ch||MYID!==user)return;
+    if(status==='SUBSCRIBED'){readsAttempts=0;return}
+    if(['CHANNEL_ERROR','TIMED_OUT','CLOSED'].includes(status)&&!readsRetry&&navigator.onLine){
+     const delay=Math.min(30000,1000*Math.pow(2,Math.min(readsAttempts++,5)));
+     readsRetry=setTimeout(()=>{readsRetry=null;if(readsChannel===ch&&MYID===user){stopReads();watchReads()}},delay);
+    }
+   });
   readsChannel=ch;
  }
  function leave(){
@@ -99,8 +113,8 @@
  document.addEventListener('submit',e=>{
   if(e.target?.id==='cf'&&channel)channel.send({type:'broadcast',event:'typing',payload:{user:MYID,active:false}}).catch(()=>{});
  },true);
- document.addEventListener('visibilitychange',()=>{if(document.hidden)leave();else enter()});
- window.addEventListener('online',enter);
- window.addEventListener('offline',leave);
- window.NuoChatLive={enter,readCurrent,leave,watchReads};
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)leave();else{watchReads();enter()}});
+ window.addEventListener('online',()=>{stopReads();watchReads();enter()});
+ window.addEventListener('offline',()=>{leave();stopReads()});
+ window.NuoChatLive={enter,readCurrent,leave,watchReads,stopReads};
 })();
