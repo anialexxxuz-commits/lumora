@@ -11,6 +11,7 @@ import com.google.firebase.messaging.FirebaseMessagingService;
 import com.google.firebase.messaging.RemoteMessage;
 public final class NuoMessagingService extends FirebaseMessagingService {
  @Override public void onMessageReceived(RemoteMessage message){
+  if(!NuoPushBridge.enabled(this))return;
   if(Build.VERSION.SDK_INT>=33&&checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)!=PackageManager.PERMISSION_GRANTED)return;
   String kind=message.getData().get("kind");
   if(!"call".equals(kind)&&!"message".equals(kind))return;
