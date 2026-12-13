@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "471205463930",
+    "project_id": "nuo-flow",
+    "storage_bucket": "nuo-flow.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:471205463930:android:7d6b9970af55422288f8c3",
+        "android_client_info": {
+          "package_name": "app.nuo.social"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCfL1VgEXSOW-6DwZ2kXNB1X0_KETdkg_E"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
