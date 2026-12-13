@@ -943,9 +943,31 @@ function idb(){return new Promise((res,rej)=>{const q=indexedDB.open('lumora',1)
 async function putBlob(k,b){const db=await idb();return new Promise((res,rej)=>{const t=db.transaction('b','readwrite');t.objectStore('b').put(b,k);t.oncomplete=res;t.onerror=()=>rej(t.error)})}
 async function getBlob(k){if(VURL[k])return VURL[k];if(/^https?:/.test(k))return k;const db=await idb();return new Promise(res=>{const q=db.transaction('b').objectStore('b').get(k);q.onsuccess=()=>{if(q.result)VURL[k]=URL.createObjectURL(q.result);res(VURL[k]||null)};q.onerror=()=>res(null)})}
 let RIO;
-function setupReels(){RIO?.disconnect();const vs=[...document.querySelectorAll('.reel video')];
- vs.forEach(async v=>{let u=null;try{u=await getBlob(v.dataset.vid)}catch(e){}if(u)v.src=u;else{const b=document.createElement('div');b.className='bgart';b.innerHTML=art(7,1);v.replaceWith(b)}});
- RIO=new IntersectionObserver(es=>es.forEach(e=>{const v=e.target;if(e.isIntersecting&&S.settings.autoplay)v.play().catch(()=>{});else v.pause()}),{threshold:.6});vs.forEach(v=>RIO.observe(v))}
+function setupReels(){
+ RIO?.disconnect();
+ const vs=[...document.querySelectorAll('.reel video')];
+ vs.forEach(async v=>{
+  let u=null;
+  try{u=await getBlob(v.dataset.vid)}catch(e){}
+  if(!v.isConnected||V.v!=='reels')return;
+  if(u){v.src=u;v.load();if(S.settings.autoplay&&document.visibilityState==='visible'&&v.closest('.reel')?.getBoundingClientRect().top<innerHeight*.65)v.play().catch(()=>{})}
+  else{const b=document.createElement('div');b.className='bgart';b.innerHTML=art(7,1);v.replaceWith(b)}
+ });
+ RIO=new IntersectionObserver(es=>es.forEach(e=>{
+  const v=e.target;
+  if(e.isIntersecting&&S.settings.autoplay&&document.visibilityState==='visible'&&v.isConnected)v.play().catch(()=>{});
+  else v.pause();
+ }),{threshold:.6});
+ vs.forEach(v=>RIO.observe(v));
+}
+document.addEventListener('visibilitychange',()=>{
+ if(V.v!=='reels')return;
+ if(document.hidden)document.querySelectorAll('#rl video').forEach(v=>v.pause());
+ else if(S.settings.autoplay)document.querySelectorAll('#rl video').forEach(v=>{
+  const r=v.getBoundingClientRect();
+  if(r.top<innerHeight*.6&&r.bottom>innerHeight*.4)v.play().catch(()=>{});
+ });
+});
 
 /* ---------- render ---------- */
 let SERVER_UNREAD={};
