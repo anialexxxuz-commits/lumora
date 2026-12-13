@@ -54,7 +54,31 @@ input,textarea{font:inherit;font-size:16px;color:var(--ink)}
 <style>#top .nuo-head-title{font:800 21px/1.2 var(--hd);margin-right:auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#top .nuo-head-title .vf{vertical-align:middle;margin-left:5px}#top[data-screen="reels"]{background:#101216;color:#fff}#top[data-screen="chat"]{display:none}#top[data-screen="chat"]+#view .chat{height:100dvh}#top[data-screen="search"]+#view .sbar{position:sticky;top:var(--top);z-index:12;background:var(--bg)}</style>
 <style>#view .pin.pin-clean{margin-top:0;padding-top:24px}#view .pin.pin-clean>.av{margin-top:0;position:relative;transform:none}#top[data-screen="profile"] .tb:last-of-type{background:var(--soft)}</style>
 <style>body.nuo-reduced *,body.nuo-reduced *::before,body.nuo-reduced *::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}</style>
-<style>.nuo-reel-tools{position:absolute;top:14px;right:12px;display:flex;gap:8px;z-index:5}.nuo-reel-tools button{width:40px;height:40px;border-radius:50%;background:#0008;color:white;display:grid;place-items:center;font-size:25px}.nuo-reel-tools button span{display:grid;place-items:center}</style><style>#sh .nuo-delete-confirm{padding:16px 20px;background:var(--bg);color:var(--ink);display:grid;gap:12px;text-align:center}#sh .nuo-delete-confirm p{margin:0;color:var(--ink)}#sh .nuo-delete-confirm [data-a="reeldeleteconfirm"]{background:#c62828;color:#fff}#sh .nuo-delete-confirm .btn{width:100%;min-height:46px}#sh .nuo-delete-confirm #reelDeleteError{color:#e5352b}</style><style>.grid .nuo-video-cover{position:absolute;inset:0;background:var(--soft);pointer-events:none}.grid .nuo-video-cover video{width:100%;height:100%;object-fit:cover;display:block}.grid .nuo-video-mark{position:absolute;right:8px;top:8px;color:white;background:#0007;border-radius:6px;padding:4px}.grid .nuo-video-mark svg{width:18px;height:18px}</style><style>.reel video{background:#101216;opacity:0}.reel video.nuo-ready{opacity:1}.reel{overflow:hidden}</style></head>
+<style>.nuo-reel-tools{position:absolute;top:14px;right:12px;display:flex;gap:8px;z-index:5}.nuo-reel-tools button{width:40px;height:40px;border-radius:50%;background:#0008;color:white;display:grid;place-items:center;font-size:25px}.nuo-reel-tools button span{display:grid;place-items:center}</style><style>#sh .nuo-delete-confirm{padding:16px 20px;background:var(--bg);color:var(--ink);display:grid;gap:12px;text-align:center}#sh .nuo-delete-confirm p{margin:0;color:var(--ink)}#sh .nuo-delete-confirm [data-a="reeldeleteconfirm"]{background:#c62828;color:#fff}#sh .nuo-delete-confirm .btn{width:100%;min-height:46px}#sh .nuo-delete-confirm #reelDeleteError{color:#e5352b}</style><style>.grid .nuo-video-cover{position:absolute;inset:0;background:var(--soft);pointer-events:none}.grid .nuo-video-cover video{width:100%;height:100%;object-fit:cover;display:block}.grid .nuo-video-mark{position:absolute;right:8px;top:8px;color:white;background:#0007;border-radius:6px;padding:4px}.grid .nuo-video-mark svg{width:18px;height:18px}</style><style>.reel video{background:#101216;opacity:0}.reel video.nuo-ready{opacity:1}.reel{overflow:hidden}</style><style>
+/* Nuo Flow polish: scoped to the mobile application. */
+#nav button.on{color:var(--pri)}
+#nav button[data-n] svg{transition:transform .18s ease,color .18s ease}
+#nav button[data-n].on svg{transform:scale(1.06)}
+#view .pin.pin-clean{margin-top:0!important;padding:22px 16px 0!important;cursor:default}
+#view .pin.pin-clean>.av{margin:0 0 10px!important;display:inline-flex;position:relative;vertical-align:middle}
+#view .pin.pin-clean .pbtn .btn{border-radius:12px;min-height:44px}
+#view .ptabs{background:var(--bg)}
+#view .reels,#view .reel{height:calc(100dvh - var(--top) - var(--nav))}
+#view .reel .rcap{bottom:18px}
+#view .reel .rside{bottom:20px;gap:10px}
+#view .reel .rbar{bottom:0;z-index:6;height:4px}
+#view .reel .rside button{width:52px;max-width:100%;color:#fff}
+#view .reel .rside button[data-a=like].on{color:#ff3157}
+#view .reel .rside button[data-a=rep].on svg{fill:none!important;stroke:#7df1bb}
+#view .reel .rside button[data-a=share] span:last-child{font-size:10px}
+#view .nuo-playstate{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);z-index:5;background:#101216b8;color:white;border-radius:28px;padding:12px 18px;min-width:48px;min-height:48px;font-size:15px;backdrop-filter:blur(8px)}
+#view .nuo-playstate[hidden]{display:none!important}
+#view .nuo-reels-empty{min-height:55dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px}
+#view .nuo-reels-empty .btn{margin-top:8px}
+#toast{background:var(--ink);color:var(--bg);box-shadow:0 6px 22px #0002}
+.nuo-reduced #nav button[data-n] svg{transition:none;transform:none}
+@media(prefers-reduced-motion:reduce){#nav button[data-n] svg{transition:none;transform:none}}
+</style></head>
 <body>
 <style>
 #app{max-width:560px;margin:0 auto;min-height:100%;background:var(--bg);position:relative;box-shadow:0 0 60px rgb(0 0 0/.08)}
@@ -782,7 +806,7 @@ const DEF={
  notifs:[{k:'like',u:'lina',p:'p9',time:now-30*m,n:1},{k:'fol',u:'kai',time:now-2*hr,n:1},{k:'cmt',u:'lina',p:'p9',t:'Добро пожаловать!',time:now-1.9*d},{k:'rep',u:'eva',p:'p9',time:now-1.8*d},{k:'fol',u:'mila',time:now-2.5*d}]};
 const GROUPS={photo:{id:'photo',name:'Золотой час',desc:'Фотографы, которые ловят свет. Каждую неделю — новая тема.',h:30,seed:4401,members:48200},design:{id:'design',name:'Дизайн-орбита',desc:'Интерфейсы, шрифты и разборы работ.',h:198,seed:5502,members:21900,joined:true},travel:{id:'travel',name:'Путешественники',desc:'Маршруты, лайфхаки и истории из дороги.',h:172,seed:6603,members:63100,joined:true},music:{id:'music',name:'Винил и ночь',desc:'Музыка, пластинки и ночные плейлисты.',h:332,seed:7704,members:8700},run:{id:'run',name:'Бег каждый день',desc:'Совместные пробежки и поддержка.',h:150,seed:8805,members:12400},art:{id:'art',name:'Генеративное искусство',desc:'Код, который рисует.',h:268,seed:9906,members:30500}};
 const GPOSTS=[{id:'g1',u:'kai',g:'travel',text:'Делитесь маршрутами на выходные! Я начну: перевал и горное озеро за 2 дня. #горы',seed:5150,aura:'Драйв',likes:420,comments:[],reposts:9,time:now-4*hr},{id:'g2',u:'lina',g:'photo',text:'Тема недели — отражения. Жду ваши кадры!',seed:777,aura:'Вдохновение',likes:980,comments:[],reposts:31,time:now-6*hr},{id:'g3',u:'pixel',g:'art',text:'Шейдер дня: 40 строк кода — бесконечный узор. #генарт',seed:2468,aura:'Вдохновение',likes:2210,comments:[],reposts:88,time:now-8*hr},{id:'g4',u:'dan',g:'run',text:'Кто бежит завтра в 7:00 в парке? Собираем группу. #бег',noart:true,seed:0,aura:'Драйв',likes:64,comments:[],reposts:2,time:now-3*hr},{id:'g5',u:'mark',g:'design',text:'Разбор: почему кнопки с текстом лучше иконок без подписи. #дизайн',noart:true,seed:0,aura:'Мысли',likes:512,comments:[],reposts:40,time:now-2*hr}];
-const SET0={theme:'system',accent:'#0095f6',big:false,priv:false,online:true,nLike:true,nCmt:true,nFol:true,nMsg:true,autoplay:true,cmt:'all',creator:false,quiet:false,biz:false};
+const SET0={theme:'system',accent:'#0095f6',big:false,priv:false,online:true,nLike:true,nCmt:true,nFol:true,nMsg:true,autoplay:true,dataSaver:false,cmt:'all',creator:false,quiet:false,biz:false};
 function migrate(){if(!S.v3){S.v3=1;if(S.settings?.accent==='#ff4d2e')S.settings.accent='#0095f6'}if(!S.groups){S.groups=structuredClone(GROUPS);S.posts.push(...structuredClone(GPOSTS))}S.settings={...SET0,...S.settings};migrate2();migrate3()}
 function migrate2(){if(S.v2)return;S.v2=1;Object.assign(S,{close:['lina','eva'],blocked:[],hidden:'',folders:['Вдохновение','Путешествия'],drafts:[],wallet:500,whist:[],subs:[],gchats:{},reqs:[],lives:['sofi'],lang:'ru',superDay:'',superPost:'',verifyReq:false});
  const W=S.users;W.pixel.verified=W.eva.verified=W.lina.verified=true;W.pixel.creator={price:'$4.99'};W.mila.creator={price:'$2.99'};W.eva.creator={price:'$1.99'};
@@ -862,7 +886,7 @@ function feed(){
 function sugg(){const ids=Object.keys(S.users).filter(id=>!S.following.includes(id));if(!ids.length)return'';
  return `<section class="sug"><h3>Рекомендуемые авторы</h3><div class="sugr">${ids.map(id=>{const u=U(id);return `<div class="sc">${av(id,64)}<b data-a="prof" data-u="${id}">${esc(u.name)}</b><small>${fmt(u.fol)} подписчиков</small><button class="btn" data-a="follow" data-u="${id}">Подписаться</button></div>`}).join('')}</div></section>`}
 
-function reels(){return `<div class="reels" id="rl">${S.reels.map((r,i)=>{const u=U(r.u),f=S.following.includes(r.u);return `<section class="reel" data-id="${r.id}">${r.remixOf&&findP(r.remixOf)?`<div class="split"><div>${reelVis(findP(r.remixOf))}</div><div>${reelVis(r)}</div></div>`:reelVis(r)}<div class="media" data-a="dbl" style="position:absolute;inset:0;background:none;aspect-ratio:auto"><div class="burst">${ic('spark',120,1.2).replace('fill="none"','fill="#fff"')}</div></div>
+function reels(){if(!S.reels.length)return `<div class="empty nuo-reels-empty"><b>Пока нет рилсов</b>Добавьте первое видео<button class="btn" data-a="newreel">Создать рилс</button></div>`;return `<div class="reels" id="rl">${S.reels.map((r,i)=>{const u=U(r.u),f=S.following.includes(r.u);return `<section class="reel" data-id="${r.id}">${r.remixOf&&findP(r.remixOf)?`<div class="split"><div>${reelVis(findP(r.remixOf))}</div><div>${reelVis(r)}</div></div>`:reelVis(r)}<div class="media" data-a="dbl" style="position:absolute;inset:0;background:none;aspect-ratio:auto"><div class="burst">${ic('spark',120,1.2).replace('fill="none"','fill="#fff"')}</div></div>
  <div class="rcap"><div class="ru"><button data-a="prof" data-u="${r.u}">${av(r.u,38)}</button><span data-a="prof" data-u="${r.u}">${esc(u.handle)}${vf(r.u)}</span>${r.u!=='me'?`<button class="btn" data-a="follow" data-u="${r.u}">${f?'Вы подписаны':'Подписаться'}</button>`:''}</div><p>${r.remixOf&&findP(r.remixOf)?`<b>Ремикс · @${esc(U(findP(r.remixOf).u).handle)}</b><br>`:''}${rich(r.text)}</p><div class="rmus">${ic('music',16)} ${esc(r.music)}</div></div>
  <div class="rside"><button data-a="like" class="${r.liked?'on':''}"><span>${'<svg width="26" height="26" viewBox="0 0 24 24" fill="'+(r.liked?'currentColor':'none')+'" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8Z"/></svg>'}</span><span>${fmt(r.likes)}</span></button><button data-a="cmt"><span>${ic('cmt',26)}</span><span>${fmt(r.comments.length)}</span></button><button data-a="rep" class="${r.reposted?'on':''}"><span>${ic('rep',26)}</span><span>${fmt(r.reposts)}</span></button><button data-a="share"><span>${ic('share',26)}</span><span>Поделиться</span></button></div>
  <div class="nuo-reel-tools">${r.vid?`<button data-a="mute" aria-label="Звук"><span>${ic('vol',20)}</span></button>`:r.mus!=null?`<button data-a="rmus" aria-label="Звук"><span>${ic('music',20)}</span></button>`:''}${r.u==='me'?'<button data-a="reeloptions" aria-label="Управление рилсом">⋯</button>':''}</div><div class="rbar"><i></i></div></section>`}).join('')}</div>`}
@@ -981,7 +1005,7 @@ function settings(){const s=S.settings,nv=(k,ico,t,sub)=>`<button class="srow" d
  <h3>Кто может комментировать</h3><div class="seg">${[['all','Все'],['fol','Подписчики'],['none','Никто']].map(([k,t])=>`<button class="${s.cmt===k?'on':''}" data-a="cmtl" data-k="${k}">${t}</button>`).join('')}</div>
  <h3>Аккаунт</h3><div class="sgrp"><button class="srow" data-a="editp"><span class="si">${ic('edit',20)}</span><span class="tx">Редактировать профиль</span>${ic('chev',18)}</button>${nv('verify','check','Верификация',S.me.verified?'Подтверждён':S.verifyReq?'Заявка на рассмотрении':'Получить галочку')}${nv('wallet','spark','Кошелёк искр',S.wallet+' искр')}${tg('creator','star','Платная подписка на меня','Эксклюзивные посты для спонсоров')}${tg('biz','bag','Бизнес-аккаунт','Категория, телефон и адрес в профиле')}${nv('accts','users','Аккаунт',EMAIL)}${nv('ints','star','Интересы',S.interests.join(', ')||'Не выбраны')}${nv('install','download','Установить приложение','На главный экран телефона')}</div>
  <h3>Уведомления</h3><div class="sgrp">${tg('nLike','spark','Искры')}${tg('nCmt','cmt','Комментарии')}${tg('nFol','user','Новые подписчики')}${tg('nMsg','chat','Сообщения')}</div>
- <h3>Рилсы</h3><div class="sgrp">${tg('autoplay','reels','Автовоспроизведение видео')}</div>
+ <h3>Рилсы</h3><div class="sgrp">${tg('autoplay','reels','Автовоспроизведение видео')}${tg('dataSaver','eye','Экономия трафика','Не загружать следующий рилс заранее')}</div>
  ${MYID===ownerId?'<h3>Владелец</h3><div class="sgrp"><button class="srow" data-a="ownerpanel"><span class="tx">Nuo Owner Panel<small>Администрирование и тестирование</small></span>'+ic('chev',18)+'</button></div>':''}<h3>Аккаунт</h3><div class="sgrp"><button class="srow" data-a="logout"><span class="si" style="color:#e5352b"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 17l5-5-5-5m5 5H3m10-8h6a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-6"/></svg></span><span class="tx" style="color:#e5352b">Выйти из аккаунта<small>Ваши данные и публикации сохранятся</small></span></button></div>
  <div class="ver">Nuo 4.0 · данные хранятся на сервере</div></div>`}
 const RT=document.documentElement.dataset.theme;
@@ -1013,16 +1037,23 @@ function setupReels(){
  const task=(async()=>{try{const u=await getBlob(v.dataset.vid);if(!v.isConnected||V.v!=='reels')return;if(!u)throw Error('video unavailable');v.preload='auto';v.src=u;}finally{pending.delete(v)}})();
  pending.set(v,task);return task;
  };
- const play=async v=>{try{await load(v)}catch{return}if(!v.isConnected||!v.dataset.active||!S.settings.autoplay||document.hidden)return;
+ const play=async v=>{try{await load(v)}catch{const b=v.closest('.reel')?.querySelector('.nuo-playstate');if(b){b.hidden=false;b.textContent='Повторить';v.dataset.failed='1'}return}if(!v.isConnected||!v.dataset.active||v.dataset.manualPause==='1'||!S.settings.autoplay||document.hidden)return;
  try{await v.play()}catch(e){if(!v.dataset.active)return;v.muted=true;v.dataset.soundBlocked='1';syncReelSound(v);v.play().catch(()=>{})}};
  RIO=new IntersectionObserver(es=>es.forEach(e=>{
  const v=e.target;
- if(e.isIntersecting){v.dataset.active='1';play(v);const i=vs.indexOf(v);if(vs[i+1])load(vs[i+1]).catch(()=>{});}
+ if(e.isIntersecting){v.dataset.active='1';play(v);const i=vs.indexOf(v);if(!S.settings.dataSaver&&vs[i+1])load(vs[i+1]).catch(()=>{});}
  else{delete v.dataset.active;v.pause()}
  }),{threshold:.6});
  if(vs[0])load(vs[0]).catch(()=>{});
  vs.forEach(v=>{
-  v.addEventListener('loadeddata',()=>v.classList.add('nuo-ready'));v.addEventListener('playing',()=>v.classList.add('nuo-ready'));RIO.observe(v);syncReelSound(v);
+  const state=v.closest('.reel')?.querySelector('.nuo-playstate');
+ const status=(label,hidden=false)=>{if(state&&v.closest('.reel')?.querySelector('video')===v){state.textContent=label;state.hidden=hidden}};
+ v.addEventListener('loadeddata',()=>{v.classList.add('nuo-ready');if(v.paused)status('▶')});
+ v.addEventListener('playing',()=>{v.classList.add('nuo-ready');delete v.dataset.failed;status('',true)});
+ v.addEventListener('waiting',()=>status('Загрузка…'));
+ v.addEventListener('pause',()=>{if(v.readyState>=2)status('▶')});
+ v.addEventListener('error',()=>{v.dataset.failed='1';status('Повторить')});
+ RIO.observe(v);syncReelSound(v);
   const section=v.closest('.reel'),bar=section?.querySelector('.rbar i');
   if(!bar||section.querySelector('video')!==v)return;
   const update=()=>{if(Number.isFinite(v.duration)&&v.duration>0)bar.style.width=Math.min(100,Math.max(0,v.currentTime/v.duration*100))+'%'};
@@ -1045,7 +1076,7 @@ document.addEventListener('visibilitychange',()=>{
  if(document.hidden)document.querySelectorAll('#rl video').forEach(v=>v.pause());
  else if(S.settings.autoplay)document.querySelectorAll('#rl video').forEach(v=>{
   const r=v.getBoundingClientRect();
-  if(r.top<innerHeight*.6&&r.bottom>innerHeight*.4)v.play().catch(()=>{});
+  if(v.dataset.active&&v.dataset.manualPause!=='1'&&r.top<innerHeight*.6&&r.bottom>innerHeight*.4)v.play().catch(()=>{});
  });
 });
 
@@ -1061,7 +1092,7 @@ function dynamicHeader(){
   const bell=`<button class="tb" data-a="go" data-v="notifs" aria-label="Уведомления">${ic('bell',24)}<span class="badge" id="nb"></span></button>`;
   const compose=btn('compose','Создать публикацию','plus');
   const brand=TOPH.slice(TOPH.indexOf('<div class="brand"'),TOPH.indexOf('</div>')+6);
-  let h=brand+compose+bell;
+  let h=brand+btn('nuorefresh','Обновить ленту','rep')+compose+bell;
   if(v==='search')h=title('Поиск')+bell;
   if(v==='reels')h=title('Рилсы')+btn('newreel','Создать рилс','plus');
   if(v==='chats')h=title('Сообщения')+btn('newgc','Новая группа','users');
@@ -1235,14 +1266,14 @@ function closeAura(){clearTimeout(AT);stopMus();$('#av').classList.remove('open'
 
 /* ---------- actions ---------- */
 function like(p,el,force){if(force&&p.liked)return;p.liked=!p.liked;p.likes+=p.liked?1:-1;save();API.like(p);
- const b=el.closest('[data-id]').querySelector('[data-a=like]');if(b){b.classList.toggle('on',p.liked);b.classList.add('pop');b.querySelector('span:last-child').textContent=fmt(p.likes)}}
+ const b=el.closest('[data-id]').querySelector('[data-a=like]');if(b){b.classList.toggle('on',p.liked);b.classList.add('pop');b.querySelector('span:last-child').textContent=fmt(p.likes);if(b.closest('.reel'))b.querySelector('svg')?.setAttribute('fill',p.liked?'currentColor':'none');NuoMotion.play(b,[{transform:'scale(.9)'},{transform:'scale(1.16)'},{transform:'scale(1)'}],{duration:260})}}
 function repost(p){p.reposted=!p.reposted;p.reposts+=p.reposted?1:-1;
  if(p.reposted)S.reposts.unshift({id:p.id,time:Date.now()});else S.reposts=S.reposts.filter(r=>r.id!==p.id);save();API.repost(p);toast(p.reposted?'Репост добавлен в ваш профиль':'Репост отменён')}
 function notifyLater(p){return;const ids=Object.keys(S.users);setTimeout(()=>{const u=ids[Math.random()*ids.length|0];S.notifs.push({k:'like',u,p:p.id,time:Date.now(),n:1});p.likes++;save();badges();toast(`${U(u).name} поставил(а) искру`)},4000)}
 const REP=['Вау, круто!','Согласен полностью','Ха-ха, точно','Давай созвонимся вечером','Скинь ещё фото','Это огонь','Хорошая идея, давай!','Сейчас гляну'];
 function sendMsg(id,msg){const m={f:'me',pending:true,time:Date.now(),...(S.disap[id]?{exp:Date.now()+d}:{}),...msg};(S.chats[id]=S.chats[id]||[]).push(m);save();API.msg(id,m)}
 
-let lastTap=0;
+let lastTap=0,lastTapTarget=null,reelTapTimer;
 document.addEventListener('click',async e=>{const t=e.target.closest('[data-a]');if(!t)return;const a=t.dataset.a,box=t.closest('[data-id]'),pid=t.dataset.id||box?.dataset.id,p=pid&&findP(pid);
  switch(a){
  case 'go':go(t.dataset.v,t.dataset.v==='profile'?{prof:'me',ptab:'posts'}:{});break;
@@ -1251,9 +1282,9 @@ document.addEventListener('click',async e=>{const t=e.target.closest('[data-a]')
  case 'ptab':V.ptab=t.dataset.t;render(1);break;
  case 'prof':closeAura2();go('profile',{prof:t.dataset.u,ptab:'posts'});break;
  case 'like':like(p,t);break;
- case 'dbl':{const n=Date.now();if(n-lastTap<320){like(p,t,1);const b=t.querySelector('.burst');b.classList.remove('go');void b.offsetWidth;b.classList.add('go')}lastTap=n;break}
+ case 'dbl':{if(!p)break;const n=Date.now(),v=t.closest('.reel')?.querySelector('video');if(n-lastTap<320&&lastTapTarget===t){clearTimeout(reelTapTimer);like(p,t,1);const b=t.querySelector('.burst');if(b){b.classList.remove('go');void b.offsetWidth;b.classList.add('go')}lastTap=0;lastTapTarget=null;break}lastTap=n;lastTapTarget=t;if(v){clearTimeout(reelTapTimer);reelTapTimer=setTimeout(()=>{if(!v.isConnected||V.v!=='reels')return;if(v.paused){delete v.dataset.manualPause;v.play().catch(()=>{})}else{v.dataset.manualPause='1';v.pause()}},330)}break}
  case 'cmt':comments(p);break;
- case 'rep':repost(p);closeSh();render(1);break;
+ case 'rep':if(!p)break;repost(p);closeSh();if(V.v==='reels'){const b=[...document.querySelectorAll('.reel')].find(x=>x.dataset.id===p.id)?.querySelector('[data-a=rep]');if(b){b.classList.toggle('on',p.reposted);b.querySelector('span:last-child').textContent=fmt(p.reposts);NuoMotion.play(b,[{transform:'scale(.9)'},{transform:'scale(1.1)'},{transform:'scale(1)'}])}}else render(1);break;
  case 'share':share(p);break;
  case 'save':if(p.saved){p.saved=false;delete p.folder;save();API.save(p);t.classList.remove('on');toast('Удалено из сохранённого');break}openSh(`<h4>Сохранить в папку</h4><div class="mn"><button data-a="savein" data-id="${p.id}" data-f="">${ic('save',22)} Без папки</button>${S.folders.map(x=>`<button data-a="savein" data-id="${p.id}" data-f="${esc(x)}">${ic('save',22)} ${esc(x)}</button>`).join('')}</div><form class="cin" id="nff" data-id="${p.id}"><input id="nfi" placeholder="Новая папка" maxlength="30" autocomplete="off"><button class="btn" aria-label="Создать папку">${ic('plus',22,2.4)}</button></form>`);break;
  case 'more':openSh(`<div class="mn">${p.u==='me'?`<button data-a="pinp" data-id="${p.id}">${ic('pin',22)} ${S.me.pinned===p.id?'Открепить':'Закрепить в профиле'}</button><button data-a="thr" data-id="${p.id}">${ic('rep',22)} Продолжить тред</button><button data-a="promo" data-id="${p.id}">${ic('mega',22)} Продвигать</button><button class="red" data-a="del" data-id="${p.id}">${ic('trash',22)} Удалить пост</button>`:`<button data-a="follow" data-u="${p.u}">${ic('user2',22)} ${S.following.includes(p.u)?'Отписаться':'Подписаться'}</button><button data-a="why" data-id="${p.id}">${ic('info',22)} Почему я это вижу</button><button data-a="hide" data-id="${p.id}">${ic('eye',22)} Не интересно</button><button data-a="closet" data-u="${p.u}">${ic('users',22)} ${S.close.includes(p.u)?'Убрать из близких':'Добавить в близкие'}</button><button class="red" data-a="block" data-u="${p.u}">${ic('x',22)} Заблокировать</button><button class="red" data-a="report">${ic('flag',22)} Пожаловаться</button>`}<button data-a="copy" data-id="${p.id}">${ic('link',22)} Копировать ссылку</button></div>`);break;
@@ -1415,6 +1446,8 @@ document.addEventListener('click',async e=>{const t=e.target.closest('[data-a]')
  case 'reeldelete':{if(!p||p.u!=='me'||!S.reels.some(x=>x.id===pid))break;openSh('<div class="nuo-delete-confirm"><h4>Удалить рилс?</h4><p>Публикация будет удалена навсегда.</p><button class="btn" data-a="reeldeleteconfirm" data-id="'+esc(pid)+'">Удалить</button><button class="btn ghost" data-a="reelcancel">Отмена</button><p id="reelDeleteError" role="alert"></p></div>');break;}
  case 'reelcancel':closeSh();break;
  case 'reeldeleteconfirm':{if(!p||p.u!=='me'||!S.reels.some(x=>x.id===pid)||t.disabled)break;t.disabled=true;t.textContent='Удаляем…';try{if(isSrv(pid)){const rows=await q(sb.from('posts').delete().eq('id',pid).eq('author',MYID).eq('kind','reel').select('id'));if(!rows?.length)throw Error('Удаление не подтверждено сервером')}S.reels=S.reels.filter(x=>x.id!==pid);S.posts=S.posts.filter(x=>x.id!==pid);S.reposts=S.reposts.filter(x=>x.id!==pid);save();closeSh();render(1);toast('Рилс удалён')}catch(e){t.disabled=false;t.textContent='Удалить';const el=$('#reelDeleteError');if(el)el.textContent='Не удалось удалить: '+(e.message||'Ошибка сервера');fail(e,'Не удалось удалить рилс')}break;}
+ case 'reelplay':{const v=t.closest('.reel')?.querySelector('video');if(!v)break;if(!v.paused){v.dataset.manualPause='1';v.pause();break}delete v.dataset.manualPause;try{if(v.dataset.failed||!v.getAttribute('src')){const url=await getBlob(v.dataset.vid);if(!url)throw Error('Видео недоступно');delete v.dataset.failed;v.src=url;}await v.play()}catch(e){t.hidden=false;t.textContent='Повторить';toast('Не удалось воспроизвести видео')}break;}
+ case 'nuorefresh':{if(t.disabled||RF)break;t.disabled=true;const ok=await refresh(true);if(t.isConnected)t.disabled=false;toast(ok?'Лента обновлена':'Не удалось обновить ленту');break;}
  case 'newreel':reelComposer();break;
  case 'pubreel':{if(!rd.url){toast('Добавьте видео или фото');break}const id='r'+Date.now(),r={id,u:'me',mus:rd.mus,remixOf:rd.remix,text:rd.text.trim(),music:rd.music.trim()||'Оригинальный звук — '+S.me.handle,seed:Date.now()%9999,likes:0,comments:[],reposts:0,time:Date.now()};
   toast('Загружаем рилс...');try{if(rd.type==='v'){r.vid=await upl(rd.file);VURL[r.vid]=rd.url}else r.img=await upl(rd.url);await API.reel(r)}catch(e){fail(e,'Рилс не загружен');break}
@@ -1436,7 +1469,7 @@ document.addEventListener('click',async e=>{const t=e.target.closest('[data-a]')
  case 'gh':gh=+t.dataset.h;document.querySelectorAll('[data-a=gh]').forEach(c=>c.classList.toggle('on',c===t));break;
  case 'savegrp':{const n=$('#gn').value.trim();if(!n){toast('Введите название');break}const ng=await API.newGroup(n,$('#gd').value.trim(),gh);if(!ng)break;const id=ng.id;S.groups[id]=ng;save();go('group',{grp:id});toast('Созвездие создано');break}
  case 'delgrp':{const id=t.dataset.g;API.delGroup(id);S.posts.forEach(x=>{if(x.g===id)delete x.g});delete S.groups[id];save();go('feed',{tab:'grp'});toast('Созвездие удалено');break}
- case 'tg':{const k=t.dataset.k;S.settings[k]=!S.settings[k];save();t.querySelector('.tg').classList.toggle('on',S.settings[k]);t.setAttribute('aria-checked',S.settings[k]);if(k==='priv'){S.me.priv=S.settings.priv;API.profile();toast(S.settings.priv?'Новые подписчики теперь приходят как запросы':'Аккаунт снова открыт')}if(k==='quiet')applySet();if(k==='big'||k==='biz')render(1);break}
+ case 'tg':{const k=t.dataset.k;S.settings[k]=!S.settings[k];save();t.querySelector('.tg').classList.toggle('on',S.settings[k]);t.setAttribute('aria-checked',S.settings[k]);if(k==='priv'){S.me.priv=S.settings.priv;API.profile();toast(S.settings.priv?'Новые подписчики теперь приходят как запросы':'Аккаунт снова открыт')}if(k==='quiet'||k==='reduceMotion')applySet();if(k==='big'||k==='biz')render(1);break}
  case 'theme':S.settings.theme=t.dataset.k;save();applySet();render(1);break;
  case 'acc':S.settings.accent=t.dataset.c;save();applySet();render(1);break;
  case 'reset':openSh(`<h4>Сбросить все данные?</h4><p style="padding:0 24px 16px;margin:0;text-align:center;color:var(--mute)">Настройки, черновики и кошелёк на этом устройстве будут сброшены. Ваши посты и сообщения на сервере останутся.</p><div class="acts"><button data-a="close">Отмена</button><button data-a="doreset" style="background:#e5352b;color:#fff">Сбросить</button></div>`);break;
@@ -1552,7 +1585,7 @@ function rating(){const top=allPosts().filter(p=>Date.now()-p.time<2*d&&!(p.open
 function reqsHTML(){return S.reqs.length?`<div class="ngrp">Запросы на подписку</div>${S.reqs.map(x=>`<div class="nrow new"><button data-a="prof" data-u="${x.u}">${av(x.u,48)}</button><p><b>${esc(U(x.u).name)}</b> хочет подписаться<small>${ago(x.time)}</small></p><button class="btn" data-a="reqok" data-u="${x.u}">Принять</button><button class="btn ghost" style="width:40px;padding:0" data-a="reqno" data-u="${x.u}" aria-label="Отклонить">${ic('x',18)}</button></div>`).join('')}`:''}
 function apoll(id,a){const P=a.poll,tot=P.y+P.n;return `<div class="apl">${[['y','Да'],['n','Нет']].map(([k,t])=>{const pc=tot?Math.round(P[k]/tot*100):0;return P.voted?`<div class="po done ${P.voted===k?'me':''}"><i style="width:${pc}%"></i><span>${t}</span><b>${pc}%</b></div>`:`<button class="po" data-a="apv" data-k="${k}" data-u="${id}"><span>${t}</span></button>`}).join('')}</div>`}
 function hyd(){document.querySelectorAll('[data-blob]:not([src])').forEach(async el=>{let u=null;try{u=await getBlob(el.dataset.blob)}catch(e){}if(u)el.src=u})}
-function pushMsg(x){$('#msgs .empty')?.remove();sendMsg(V.chat,x);const L=S.chats[V.chat],ms=$('#msgs');if(!ms)return;ms.insertAdjacentHTML('beforeend',msgHTML(L.at(-1),L.length-1));ms.scrollTop=ms.scrollHeight;hyd()}
+function pushMsg(x){$('#msgs .empty')?.remove();sendMsg(V.chat,x);const L=S.chats[V.chat],ms=$('#msgs');if(!ms)return;ms.insertAdjacentHTML('beforeend',msgHTML(L.at(-1),L.length-1));ms.scrollTop=ms.scrollHeight;hyd();NuoMotion.play(ms.lastElementChild,[{opacity:.35,transform:'translateY(8px) scale(.98)'},{opacity:1,transform:'translateY(0) scale(1)'}],{duration:210})}
 function walletSheet(){openSh(`<h4>Кошелёк искр</h4><div class="sbody"><div class="wbig">${ic('spark',30)}<b>${S.wallet}</b><span>искр</span></div><div style="padding:0 16px 10px"><button class="btn w" style="height:48px" data-a="topup">Пополнить на 100 искр</button><p class="sample" style="text-align:center;padding:8px 0 0">Демо: пополнение бесплатное. Настоящая оплата появится после подключения платёжной системы.</p></div>${S.whist.length?`<div class="ngrp">История</div>${S.whist.map(h=>`<div class="row"><span class="tx"><b style="font-weight:600">${esc(h.t)}</b><small>${ago(h.time)}</small></span><b style="color:${h.n>0?'var(--sup)':'var(--ink)'}">${h.n>0?'+':''}${h.n}</b></div>`).join('')}`:''}</div>`)}
 function donate(id){const u=U(id);openSh(`<h4>Поддержать ${esc(u.name)}</h4><div class="sbody"><p class="wbal">${ic('spark',20)} На счету <b>${S.wallet}</b> искр</p><div class="amts">${[10,50,100,500].map(n=>`<button data-a="give" data-u="${id}" data-n="${n}">${ic('spark',20)}<b>${n}</b></button>`).join('')}</div><p class="sample" style="text-align:center">Искры — внутренняя валюта Nuo. Сейчас это демо: деньги не списываются.</p><div style="padding:0 16px"><button class="btn ghost w" data-a="sset" data-k="wallet">Открыть кошелёк</button></div></div>`)}
 function subSheet(id){const u=U(id),on=S.subs.includes(id);openSh(`<h4>${on?'Ваша подписка':'Подписка на '+esc(u.name)}</h4><div class="sbody"><div class="row" style="padding-top:0">${av(id,54)}<span class="tx"><b>${esc(u.name)}${vf(id)}</b><small>${esc(u.creator?.price||'$2.99')} в месяц</small></span></div><div class="perks">${['Эксклюзивные посты и рилсы','Значок спонсора','Ранний доступ к новым работам','Закрытые эфиры для спонсоров'].map(x=>`<div>${ic('check',18,2.6)}${x}</div>`).join('')}</div><div style="padding:0 16px"><button class="btn w ${on?'ghost':'gold'}" style="height:50px" data-a="subok" data-u="${id}">${on?'Отменить подписку':'Оформить подписку'}</button><p class="sample" style="text-align:center;padding:10px 0 0">Демо: оплата не списывается. Настоящие платежи появятся после подключения сервера.</p></div></div>`)}
@@ -1750,7 +1783,7 @@ async function onMsg(r){if(r.sender===MYID)return;let key=KEYOF[r.conv_id];if(!k
 function onNotif(n){if(!n.actor)return;const x={id:n.id,k:n.kind,u:cid(n.actor),p:n.post_id||undefined,t:n.text||undefined,time:Date.parse(n.created_at),n:1};if(S.notifs.some(y=>y.id===x.id))return;S.notifs.unshift(x);const pp=x.p&&findP(x.p);if(pp){if(x.k==='like')pp.likes++;if(x.k==='rep')pp.reposts++;if(x.k==='cmt')refreshComments(pp)}if(x.k==='fol')S.me.fol++;badges();const on={like:'nLike',cmt:'nCmt',fol:'nFol',rep:'nLike'}[x.k];if(!on||S.settings[on])toast(U(x.u).name+' '+(NK[x.k]?.[0]||''));if(V.v==='notifs')render(1)}
 async function refreshComments(pp){try{mapComments(pp,await q(sb.from('comments').select('*').eq('post_id',pp.id)))}catch(e){}}
 function onPost(r){if(r.author===MYID||findP(r.id)||!S.users[r.author])return;const pp=mapPost(r);if(!vis(pp))return;(r.kind==='reel'?S.reels:S.posts).unshift(pp);if(V.v==='feed'&&scrollY<200&&!$('#sh').classList.contains('open'))render(1);else if(V.v==='feed')toast('Новый пост от '+U(pp.u).name)}
-let RF=0;async function refresh(){if(RF||!MYID)return;RF=1;try{await loadAll();if(!document.querySelector('#sh.open,#ae.open,#pe.open,#ob.open,#av.open,#lv.open,#call.open')&&V.v!=='chat')render(1);badges()}catch(e){}RF=0}
+let RF=0;async function refresh(manual=false){if(RF||!MYID||(!manual&&V.v==='reels'))return false;RF=1;try{await loadAll();if(!document.querySelector('#sh.open,#ae.open,#pe.open,#ob.open,#av.open,#lv.open,#call.open')&&V.v!=='chat'&&V.v!=='reels')render(1);badges();return true}catch(e){return false}finally{RF=0}}
 setInterval(()=>{if(document.visibilityState==='visible')refresh()},60000);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')refresh()});
 function trErr(m){m=String(m||'');const M=[[/invalid login/i,'Неверная почта или пароль'],[/already registered|already exists/i,'Эта почта уже зарегистрирована — войдите'],[/not confirmed/i,'Почта не подтверждена — откройте письмо со ссылкой'],[/at least 6/i,'Пароль — минимум 6 символов'],[/rate limit|too many/i,'Слишком много попыток, попробуйте чуть позже'],[/not authorized|cannot be used/i,'Регистрация с этой почтой пока недоступна: владельцу Nuo нужно отключить подтверждение почты в Supabase'],[/valid email|invalid.*email/i,'Проверьте адрес почты']];for(const [re,t] of M)if(re.test(m))return t;return m}
