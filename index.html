@@ -2019,26 +2019,39 @@ function nuoRelayServers(raw){
   return urls.length?[{urls,username:s.username,credential:s.credential}]:[];
  });
 }
-async function nuoCallIceServers(c){
- nuoCallStatus(c,'Проверяем доступность сети…');
+let nuoTurnCache=null,nuoTurnPending=null,nuoTurnBackoff=0;
+function nuoWarmTurn(){
+ const user=MYID;
+ if(!user||!sb||!navigator.onLine)return Promise.resolve([]);
+ if(nuoTurnCache?.user===user&&nuoTurnCache.until>Date.now())return Promise.resolve(nuoTurnCache.servers);
+ if(nuoTurnPending?.user===user)return nuoTurnPending.promise;
+ if(nuoTurnBackoff>Date.now())return Promise.resolve([]);
  let timer;
- try{
-  const result=await Promise.race([sb.functions.invoke('nuo-turn',{body:{}}),new Promise(resolve=>{timer=setTimeout(()=>resolve({error:true}),8500)})]);
-  const relays=result?.error?[]:nuoRelayServers(result?.data?.iceServers);
-  c.hasRelay=relays.length>0;
-  return [...NUO_STUN,...relays];
- }catch(e){c.hasRelay=false;return NUO_STUN}
- finally{clearTimeout(timer)}
+ const promise=(async()=>{
+  try{
+   const result=await Promise.race([sb.functions.invoke('nuo-turn',{body:{}}),new Promise(resolve=>{timer=setTimeout(()=>resolve({error:true}),8500)})]);
+   const servers=result?.error?[]:nuoRelayServers(result?.data?.iceServers);
+   if(MYID!==user)return [];
+   if(servers.length)nuoTurnCache={user,servers,until:Date.now()+120000};
+   else nuoTurnBackoff=Date.now()+15000;
+   return servers;
+  }catch(e){if(MYID===user)nuoTurnBackoff=Date.now()+15000;return []}
+  finally{clearTimeout(timer);if(nuoTurnPending?.promise===promise)nuoTurnPending=null}
+ })();
+ nuoTurnPending={user,promise};return promise;
+}
+async function nuoCallIceServers(c){
+ const relays=await nuoWarmTurn();c.hasRelay=relays.length>0;return [...NUO_STUN,...relays];
 }
 function nuoCallNetworkError(c){
  return c.hasRelay?'Не удалось соединиться через сеть. Проверьте интернет у обоих участников.':'Прямое соединение недоступно. TURN пока не настроен или не отвечает. Попробуйте общую Wi-Fi сеть.';
 }
 async function nuoCallPeer(c){
  if(!window.RTCPeerConnection||!navigator.mediaDevices?.getUserMedia)throw Error('Камера или микрофон недоступны в этом браузере');
- nuoCallStatus(c,'Подключение микрофона…');const stream=await nuoAcquireCallMedia(c);
+ nuoCallStatus(c,'Подключение микрофона…');const icePromise=nuoCallIceServers(c);const stream=await nuoAcquireCallMedia(c);
  if(CALL!==c){stream.getTracks().forEach(t=>t.stop());throw Error('Вызов завершён')}
  c.stream=stream;
- const iceServers=await nuoCallIceServers(c);if(CALL!==c)throw Error('Вызов завершён');
+ const iceServers=await icePromise;if(CALL!==c)throw Error('Вызов завершён');
  const pc=new RTCPeerConnection({iceServers,iceTransportPolicy:'all'});c.pc=pc;
  c.iceOut=[];c.iceSeq=0;c.iceSeen=new Set();c.iceIn=c.iceIn||new Map();
  pc.onicecandidate=e=>{if(CALL!==c||!e.candidate||c.iceSeq>=128)return;c.iceOut.push({call_id:c.id,sender:MYID,seq:++c.iceSeq,candidate:e.candidate.toJSON()});nuoFlushIce(c)};
@@ -2085,7 +2098,7 @@ async function nuoGatherSDP(pc,desc){
  if(pc.iceGatheringState!=='complete')await new Promise(resolve=>{
   const done=()=>{clearTimeout(timeout);pc.removeEventListener('icegatheringstatechange',check);resolve()};
   const check=()=>{if(pc.iceGatheringState==='complete'||pc.signalingState==='closed')done()};
-  const timeout=setTimeout(done,12000);pc.addEventListener('icegatheringstatechange',check);check();
+  const timeout=setTimeout(done,650);pc.addEventListener('icegatheringstatechange',check);check();
  });
  const sdp=pc.localDescription?.sdp;if(!sdp)throw Error('Не удалось подготовить соединение');return sdp;
 }
@@ -2095,12 +2108,11 @@ async function startCall(id,vid){
  if(!navigator.onLine){toast('Нет интернета');return}
  const c={id:crypto.randomUUID(),peer:id,video:!!vid,incoming:false,published:false};CALL=c;nuoCallUI(c);nuoCallTimeout(c,90000,'Вызов завершён по таймауту');
  try{
-  const pc=await nuoCallPeer(c);if(CALL!==c)return;
-  const conv=await convFor(id);if(CALL!==c)return;
+  const [pc,conv]=await Promise.all([nuoCallPeer(c),convFor(id)]);if(CALL!==c)return;
   const offer=await nuoGatherSDP(pc,await pc.createOffer());if(CALL!==c)return;
   await q(sb.from('nuo_calls').insert({id:c.id,conv_id:conv,caller:MYID,callee:sid(id),video:c.video,offer}));
   c.published=true;if(CALL!==c){await nuoCallWrite(c,'ended');return}nuoFlushIce(c);
-  nuoCallStatus(c,'Ожидаем ответа…');nuoPollCalls();
+  if(!c.answerApplied&&!c.connectedAt){nuoCallStatus(c,'Ожидаем ответа…');nuoCallTimeout(c,45000,'Собеседник не ответил')}nuoPollCalls();
  }catch(e){if(CALL===c){nuoCallCleanup(c);toast(nuoMediaError(e))}}
 }
 async function nuoAcceptCall(){
@@ -2122,13 +2134,14 @@ async function nuoCallRow(r){
   if(['ended','declined'].includes(r.state)){nuoCallCleanup(c);toast(r.state==='declined'?'Вызов отклонён':'Звонок завершён');return}
   if(r.state==='accepted'&&!c.incoming&&c.pc&&r.answer&&!c.answerApplied){
    c.answerApplied=true;
+   nuoCallTimeout(c,35000,'Не удалось установить соединение. Проверьте интернет.');
    try{await c.pc.setRemoteDescription({type:'answer',sdp:r.answer});nuoDrainIce(c);nuoFetchIce(c);if(CALL===c&&!c.connectedAt)nuoCallStatus(c,'Устанавливаем соединение…')}catch(e){if(CALL===c){toast('Не удалось соединиться');endCall('ended')}}
   }
   return;
  }
  if(c||r.callee!==MYID||r.state!=='ringing'||Date.now()-Date.parse(r.created_at)>90000||nuoSeenCalls.has(r.id)||S.blocked.includes(r.caller))return;
  nuoSeenCalls.add(r.id);if(nuoSeenCalls.size>200)nuoSeenCalls.delete(nuoSeenCalls.values().next().value);
- const incoming={id:r.id,peer:r.caller,video:r.video,incoming:true,published:true,offer:r.offer};CALL=incoming;nuoCallUI(incoming,true);nuoCallTimeout(incoming,Math.max(1000,90000-(Date.now()-Date.parse(r.created_at))),'Пропущенный вызов');
+ const incoming={id:r.id,peer:r.caller,video:r.video,incoming:true,published:true,offer:r.offer};CALL=incoming;nuoWarmTurn();nuoCallUI(incoming,true);nuoCallTimeout(incoming,Math.max(1000,90000-(Date.now()-Date.parse(r.created_at))),'Пропущенный вызов');
 }
 let nuoCallPollBusy=false;
 async function nuoPollCalls(){
@@ -2138,7 +2151,7 @@ async function nuoPollCalls(){
   else if(!c){const rows=await q(sb.from('nuo_calls').select('*').eq('callee',MYID).eq('state','ringing').gte('created_at',new Date(Date.now()-90000).toISOString()).order('created_at',{ascending:false}).limit(3));for(const row of rows){await nuoCallRow(row);if(CALL)break}}
  }catch(e){console.warn('[Nuo] call sync',e)}finally{nuoCallPollBusy=false}
 }
-setInterval(nuoPollCalls,7000);
+let nuoNextCallPoll=0;setInterval(()=>{const now=Date.now();if(now<nuoNextCallPoll)return;nuoNextCallPoll=now+(CALL&&!CALL.connectedAt?2500:7000);nuoPollCalls()},500);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)nuoPollCalls()});
 window.addEventListener('pagehide',()=>{if(CALL)nuoCallCleanup(CALL)});
 
@@ -2504,12 +2517,12 @@ function nuoActivityTyping(key){
  a.channel.send({type:'broadcast',event:'nuo_typing',payload:{active:true}}).catch(()=>{});
 }
 window.NuoChatLive={
- enter(){nuoReadCurrent();nuoActivityRefresh();nuoLoadReactions()},
+ enter(){nuoReadCurrent();nuoActivityRefresh();nuoLoadReactions();if(MYID&&V.chat&&V.chat!=='me'&&!V.chat.startsWith('gc_'))nuoWarmTurn()},
  leave(){nuoActivityRefresh()},
  typing:nuoActivityTyping,
  readCurrent:nuoReadCurrent,
  watchReads:nuoReadCurrent,
- stopReads(){NuoReadDone.clear();NuoReadBusy.clear();nuoReactionRows.clear();nuoActivityRefresh()}
+ stopReads(){NuoReadDone.clear();NuoReadBusy.clear();nuoReactionRows.clear();nuoTurnCache=null;nuoTurnPending=null;nuoTurnBackoff=0;nuoActivityRefresh()}
 };
 document.addEventListener('visibilitychange',nuoActivityRefresh);
 window.addEventListener('online',nuoActivityRefresh);
