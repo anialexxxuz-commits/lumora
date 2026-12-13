@@ -63,7 +63,7 @@ input,textarea{font:inherit;font-size:16px;color:var(--ink)}
 #view .pin.pin-clean>.av{margin:0 0 10px!important;display:inline-flex;position:relative;vertical-align:middle}
 #view .pin.pin-clean .pbtn .btn{border-radius:12px;min-height:44px}
 #view .ptabs{background:var(--bg)}
-#view .reels,#view .reel{height:calc(100dvh - var(--top) - var(--nav))}
+#view .reels,#view .reel{height:calc(100dvh - var(--top) - var(--nav))}#view .reels{position:relative;overscroll-behavior-y:contain}
 #view .reel .rcap{bottom:18px}
 #view .reel .rside{bottom:20px;gap:10px}
 #view .reel .rbar{bottom:0;z-index:6;height:4px}
@@ -1024,7 +1024,7 @@ function syncReelSound(v){
 document.addEventListener('pointerdown',e=>{
  if(V.v!=='reels'||!e.target.closest('#rl'))return;
  const reel=e.target.closest('.reel'),v=reel?.querySelector('video');
- if(!v||!v.src||e.target.closest('[data-a="mute"]'))return;
+ if(!v||!v.src||v.dataset.manualPause==='1'||e.target.closest('button'))return;
  if(v.dataset.soundBlocked==='1'||v.muted){v.muted=false;v.dataset.soundBlocked='';v.play().catch(()=>{});syncReelSound(v)}
 },{capture:true});
 function setupReels(){
@@ -1038,13 +1038,13 @@ function setupReels(){
  pending.set(v,task);return task;
  };
  const play=async v=>{try{await load(v)}catch{const b=v.closest('.reel')?.querySelector('.nuo-playstate');if(b){b.hidden=false;b.textContent='Повторить';v.dataset.failed='1'}return}if(!v.isConnected||!v.dataset.active||v.dataset.manualPause==='1'||!S.settings.autoplay||document.hidden)return;
- try{await v.play()}catch(e){if(!v.dataset.active)return;v.muted=true;v.dataset.soundBlocked='1';syncReelSound(v);v.play().catch(()=>{})}};
+ try{await v.play()}catch(e){if(!v.dataset.active)return;v.muted=true;v.dataset.soundBlocked='1';syncReelSound(v);v.play().catch(()=>{const b=v.closest('.reel')?.querySelector('.nuo-playstate');if(b){b.hidden=false;b.textContent='▶'}})}};
  RIO=new IntersectionObserver(es=>es.forEach(e=>{
  const v=e.target;
  if(e.isIntersecting){v.dataset.active='1';play(v);const i=vs.indexOf(v);if(!S.settings.dataSaver&&vs[i+1])load(vs[i+1]).catch(()=>{});}
  else{delete v.dataset.active;v.pause()}
  }),{threshold:.6});
- if(vs[0])load(vs[0]).catch(()=>{});
+ const initial=vs.find(v=>{const r=v.getBoundingClientRect();return r.top<innerHeight*.6&&r.bottom>innerHeight*.4})||vs[0];if(initial)load(initial).catch(()=>{});
  vs.forEach(v=>{
   const state=v.closest('.reel')?.querySelector('.nuo-playstate');
  const status=(label,hidden=false)=>{if(state&&v.closest('.reel')?.querySelector('video')===v){state.textContent=label;state.hidden=hidden}};
@@ -1106,12 +1106,15 @@ function dynamicHeader(){
 }
 function badges(){const nn=S.notifs.filter(n=>n.n).length+S.reqs.length;const nb=$('#nb');if(nb){nb.textContent=nn||'';nb.dataset.n=nn;}
  const c=Object.keys(S.chats).reduce((a,key)=>a+unreadFor(key),0);$('#cb').textContent=c||'';$('#cb').dataset.n=c;if($('#meAv'))$('#meAv').innerHTML=av('me',32);$('#navMeAv').innerHTML=av('me',26)}
-function render(keep){const v=V.v,el=$('#view');if(!$('#av').classList.contains('open'))stopMus();
+function render(keep){const v=V.v,el=$('#view'),oldReels=v==='reels'&&keep?el.querySelector('#rl'):null;
+ const activeReel=oldReels?[...oldReels.querySelectorAll('.reel')].reduce((best,x)=>!best||Math.abs(x.offsetTop-oldReels.scrollTop)<Math.abs(best.offsetTop-oldReels.scrollTop)?x:best,null):null;
+ const oldVideo=activeReel?.querySelector('video'),restoreReel=activeReel?{id:activeReel.dataset.id,time:oldVideo?.currentTime||0,paused:oldVideo?.dataset.manualPause==='1',muted:oldVideo?.muted||false}:null;
+ if(!$('#av').classList.contains('open'))stopMus();
  dynamicHeader();el.className=['reels','chat'].includes(v)?'full':'';
  RIO?.disconnect();
  el.innerHTML={feed,reels,search,chats,chat,profile,notifs,group,settings,stats,map:mapv}[v]();
  el.style.zoom=S.settings.big&&!['reels','chat'].includes(v)?1.08:'';
- if(v==='reels')setupReels();if(v!=='chat')window.NuoChatLive?.leave();
+ if(v==='reels'){if(restoreReel){const rl=el.querySelector('#rl'),target=rl&&[...rl.querySelectorAll('.reel')].find(x=>x.dataset.id===restoreReel.id),video=target?.querySelector('video');if(target){rl.scrollTop=target.offsetTop;if(video){if(restoreReel.paused)video.dataset.manualPause='1';video.muted=restoreReel.muted;video.addEventListener('loadedmetadata',()=>{if(Number.isFinite(video.duration)&&restoreReel.time>0)video.currentTime=Math.min(restoreReel.time,Math.max(0,video.duration-.05))},{once:true})}}}setupReels()}if(v!=='chat')window.NuoChatLive?.leave();
  badges();
  document.querySelectorAll('#nav [data-n]').forEach(b=>b.classList.toggle('on',b.dataset.n===({chat:'chats',group:'feed',stats:'',settings:'',map:'search'}[v]??v)));
  $('#nav').style.display=v==='chat'?'none':'';
