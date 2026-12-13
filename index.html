@@ -1055,7 +1055,19 @@ document.addEventListener('click',async e=>{const t=e.target.closest('[data-a]')
  case 'more':openSh(`<div class="mn">${p.u==='me'?`<button data-a="pinp" data-id="${p.id}">${ic('pin',22)} ${S.me.pinned===p.id?'Открепить':'Закрепить в профиле'}</button><button data-a="thr" data-id="${p.id}">${ic('rep',22)} Продолжить тред</button><button data-a="promo" data-id="${p.id}">${ic('mega',22)} Продвигать</button><button class="red" data-a="del" data-id="${p.id}">${ic('trash',22)} Удалить пост</button>`:`<button data-a="follow" data-u="${p.u}">${ic('user2',22)} ${S.following.includes(p.u)?'Отписаться':'Подписаться'}</button><button data-a="why" data-id="${p.id}">${ic('info',22)} Почему я это вижу</button><button data-a="hide" data-id="${p.id}">${ic('eye',22)} Не интересно</button><button data-a="closet" data-u="${p.u}">${ic('users',22)} ${S.close.includes(p.u)?'Убрать из близких':'Добавить в близкие'}</button><button class="red" data-a="block" data-u="${p.u}">${ic('x',22)} Заблокировать</button><button class="red" data-a="report" data-id="${p.id}">${ic('flag',22)} Пожаловаться</button>`}<button data-a="copy" data-id="${p.id}">${ic('link',22)} Копировать ссылку</button></div>`);break;
  case 'del':API.del(pid);S.reels=S.reels.filter(x=>x.id!==pid);S.posts=S.posts.filter(x=>x.id!==pid);S.reposts=S.reposts.filter(r=>r.id!==pid);save();closeSh();render(1);toast('Пост удалён');break;
  case 'hide':S.hiddenPosts.push(pid);S.posts=S.posts.filter(x=>x.id!==pid);save();closeSh();render(1);toast('Покажем меньше похожего');break;
- case 'report':{const type=t.dataset.u?'profile':'post',target=t.dataset.u||pid;closeSh();if(!MYID||!target||(type==='post'&&!isSrv(target))){toast('Войдите в аккаунт, чтобы отправить жалобу');break}void (async()=>{try{await q(sb.from('moderation_reports').insert({reporter_id:MYID,target_type:type,target_id:String(target),reason:'other',details:''}));toast('Жалоба отправлена модераторам')}catch(e){fail(e,'Не удалось отправить жалобу')}})();break;}
+ case 'report':{
+  closeSh();
+  if(!MYID){toast('Войдите в аккаунт, чтобы отправить жалобу');break}
+  const profile=t.dataset.u, target=profile||t.dataset.id;
+  if(!/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(target||'')){toast('Не удалось найти объект жалобы');break}
+  // admin_reports() reads this existing queue. The database assigns the reporter and status.
+  const report=profile?{target_user:target,reason:'other'}:{post_id:target,reason:'other'};
+  void (async()=>{try{
+   await q(sb.from('reports').insert(report));
+   toast('Жалоба отправлена модераторам');
+  }catch(e){fail(e,'Не удалось отправить жалобу')}})();
+  break;
+ }
  case 'copy':{const url=location.origin+'/?p='+pid;try{navigator.clipboard.writeText(url).then(()=>toast('Ссылка скопирована'),()=>toast(url))}catch(_){toast(url)}closeSh();break}
  case 'sharep':{const url=location.origin+'/?u='+S.me.handle;try{navigator.clipboard.writeText(url).then(()=>toast('Ссылка на профиль скопирована'),()=>toast(url))}catch(_){toast(url)}break}
  case 'sendp':if(t.classList.contains('sent'))break;sendMsg(t.dataset.u,{p:pid,t:''});t.classList.add('sent');t.querySelector('span:last-child').textContent='Отправлено';break;

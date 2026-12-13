@@ -3,7 +3,7 @@
 ## Confirmed findings
 - **P0**: `drop_push` was a SECURITY DEFINER function callable by anonymous users and deleted by endpoint alone. This branch adds an authenticated owner check.
 - **P1**: `save_push` could overwrite the owner of an existing endpoint. This branch blocks cross-account ownership changes.
-- **P1**: The frontend `report` action only displays a success toast; no report is submitted. Implement a server-side reports table, RLS, moderation workflow, and only show success after a successful write.
+- **P1**: The frontend `report` action only displays a success toast; no report is submitted. This branch reuses the existing `public.reports` queue read by `admin_reports()`. The UI only shows success after a successful write.
 - **P1**: The app is mostly in one `index.html`; plan a staged extraction with tests before replacing the rendering architecture.
 - **P1**: `fix.js` performs fragile string-based build transformations; add assertions and reproducible build checks.
 - **P2**: Wallet top-ups and checkout are demo-only; never advertise them as real payment features.
@@ -20,3 +20,8 @@
 8. Check deployment logs and push delivery. Roll back via reviewed SQL if necessary.
 
 No production database migration or deployment is performed by this PR.
+
+## Verify the report flow
+- Run `node --test tests/report-flow.test.mjs` for a network-free check of the actual report action.
+- On an isolated backend with the existing moderation schema, submit one post report and one profile report from a test account. Confirm both appear in the moderator queue and can be closed. Confirm a rejected submission does not show success.
+- Do not use the current Vercel previews for write tests. Their checked-in build points at the live Supabase project.
