@@ -1,2 +1,2 @@
 plugins { id 'com.android.application' version '8.7.3' }
-android { namespace 'app.nuo.social'; compileSdk 35; defaultConfig { applicationId 'app.nuo.social'; minSdk 23; targetSdk 35; versionCode 3; versionName '5.2' } }
+android { namespace 'app.nuo.social'; compileSdk 35; defaultConfig { applicationId 'app.nuo.social'; minSdk 23; targetSdk 35; versionCode 4; versionName '5.3' } }
