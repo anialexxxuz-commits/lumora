@@ -207,13 +207,13 @@ input,textarea{font:inherit;font-size:16px;color:var(--ink)}
 #nav .plus:active{transform:scale(.94)}
 #nav .badge{top:2px;right:calc(50% - 20px)}
 </style>
-<nav id="nav">
-  <button data-a="go" data-v="feed" data-n="feed"><span data-i="home"></span>Лента</button>
-  <button data-a="go" data-v="search" data-n="search"><span data-i="search"></span>Поиск</button>
+<nav id="nav" aria-label="Навигация Nuo">
+  <button data-a="go" data-v="feed" data-n="feed"><span data-i="home"></span><span class="nav-label">Лента</span></button>
+  <button data-a="go" data-v="search" data-n="search"><span data-i="search"></span><span class="nav-label">Поиск</span></button>
   
-  <button data-a="go" data-v="reels" data-n="reels"><span data-i="reels"></span>Рилсы</button>
-  <button data-a="go" data-v="chats" data-n="chats"><span data-i="chat"></span>Чаты<span class="badge" id="cb"></span></button>
-  <button data-a="go" data-v="profile" data-n="profile" aria-label="Мой профиль"><span id="navMeAv"></span>Профиль</button>
+  <button data-a="go" data-v="reels" data-n="reels"><span data-i="reels"></span><span class="nav-label">Рилсы</span></button>
+  <button data-a="go" data-v="chats" data-n="chats"><span data-i="chat"></span><span class="nav-label">Чаты</span><span class="badge" id="cb" aria-hidden="true"></span></button>
+  <button data-a="go" data-v="profile" data-n="profile" aria-label="Мой профиль"><span id="navMeAv"></span><span class="nav-label">Профиль</span></button>
 </nav>
 
 <style>
@@ -726,7 +726,7 @@ a.btn{text-decoration:none}
 </style>
 <style>
 /* ===== v2.1: simple look ===== */
-:root{--bg:light-dark(#fff,#000);--card:light-dark(#fff,#000);--ink:light-dark(#0f1419,#e7e9ea);--mute:light-dark(#536471,#71767b);--line:light-dark(#eff3f4,#2f3336);--soft:light-dark(#f2f3f5,#16181c);--sup:light-dark(#00a36c,#00ba7c);--like:#ff3040;--hd:'Inter',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;--top:calc(52px + var(--nuo-safe-top));--nav:calc(52px + env(safe-area-inset-bottom))}
+:root{--bg:light-dark(#fff,#000);--card:light-dark(#fff,#000);--ink:light-dark(#0f1419,#e7e9ea);--mute:light-dark(#536471,#71767b);--line:light-dark(#eff3f4,#2f3336);--soft:light-dark(#f2f3f5,#16181c);--sup:light-dark(#00a36c,#00ba7c);--like:#ff3040;--hd:'Inter',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;--top:calc(52px + var(--nuo-safe-top));--nav:calc(62px + env(safe-area-inset-bottom))}
 body{background:var(--bg);font-family:var(--hd);font-size:15px}
 #app{box-shadow:none}
 @media(min-width:561px){#app{border-inline:1px solid var(--line)}}
@@ -735,10 +735,20 @@ body{background:var(--bg);font-family:var(--hd);font-size:15px}
 .brand b{font:800 22px/1 var(--hd);letter-spacing:-.8px}.brand b i{color:inherit}
 .tb{width:42px;height:42px;border-radius:50%}
 .badge{background:var(--like);font-family:var(--hd)}
-#nav{background:var(--bg);backdrop-filter:none;-webkit-backdrop-filter:none;padding:0 6px env(safe-area-inset-bottom)}
-#nav button{font-size:0;height:52px;color:var(--ink);gap:0}
+/* Nuo Flow dock: one moving indicator, no layout animation. */
+#nav{--dock-pad:7px;background:var(--bg);backdrop-filter:none;-webkit-backdrop-filter:none;padding:0 var(--dock-pad) env(safe-area-inset-bottom);isolation:isolate}
+#nav::before{content:"";position:absolute;z-index:-1;pointer-events:none;top:6px;left:var(--dock-pad);width:calc((100% - 2 * var(--dock-pad))/5);height:49px;box-sizing:border-box;border-inline:4px solid transparent;border-radius:18px;background:color-mix(in srgb,var(--pri) 12%,var(--bg));background-clip:padding-box;opacity:0;transform:translate3d(calc(var(--nuo-active-tab,0) * 100%),0,0);transition:transform 180ms cubic-bezier(.22,.7,.2,1),opacity 120ms ease-out}
+#nav[data-current]::before{opacity:1}
+#nav button[data-n]{height:52px;min-height:44px;gap:3px;color:var(--mute)}
+#nav .nav-label{display:block;font-size:10px;line-height:1.15;font-weight:750;white-space:nowrap}
+#nav button[data-n].on{color:var(--ink)}
 #nav button.on::after{display:none}
-#nav button.on svg{stroke-width:2.7}
+#nav button.on svg{stroke-width:2.6}
+#nav button[data-n].on svg{transform:none}
+#nav button[data-n]:focus-visible{outline-offset:-3px;border-radius:14px}
+#nav[data-current] button[data-n]:active{transform:scale(.97)}
+body.nuo-reduced #nav button[data-n]:active{transform:none}
+@media(prefers-reduced-motion:reduce){#nav[data-current] button[data-n]:active{transform:none}}
 #nav .plus{background:none;color:var(--ink);box-shadow:none;width:auto;height:52px;border-radius:0}
 #nav .plus span{width:26px;height:26px;border:2.2px solid currentColor;border-radius:8px;display:grid;place-items:center}
 #nav .plus svg{width:16px;height:16px}
@@ -813,7 +823,9 @@ body{background:var(--bg);font-family:var(--hd);font-size:15px}
 .gc{border-radius:12px;background:var(--bg)}
 .gcards{gap:8px;padding:10px 12px}
 .ghead h2{font:800 24px var(--hd)}
-#sh .pn{border-radius:16px 16px 0 0;background:var(--bg)}
+#sh .pn{border-radius:20px 20px 0 0;background:var(--bg);animation:nuoSheetIn 170ms cubic-bezier(.22,.7,.2,1) both}
+#sh .bk{animation-duration:140ms}
+@keyframes nuoSheetIn{from{opacity:.78;transform:translate3d(-50%,16px,0)}to{opacity:1;transform:translate3d(-50%,0,0)}}
 #sh h4{font:700 16px var(--hd)}
 .field input,.field textarea{border-radius:10px;background:var(--bg);border-width:1px}
 .seg{border-radius:10px}.seg button{border-radius:8px;height:36px;font-weight:600}
@@ -1428,7 +1440,7 @@ function dynamicHeader(){
  }
 }
 function badges(){const nn=S.notifs.filter(n=>n.n).length+S.reqs.length;const nb=$('#nb');if(nb){nb.textContent=nn||'';nb.dataset.n=nn;}
- const c=Object.keys(S.chats).reduce((a,key)=>a+unreadFor(key),0);$('#cb').textContent=c||'';$('#cb').dataset.n=c;if($('#meAv'))$('#meAv').innerHTML=av('me',32);$('#navMeAv').innerHTML=av('me',26)}
+ const c=Object.keys(S.chats).reduce((a,key)=>a+unreadFor(key),0);const cb=$('#cb'),chatTab=cb.closest('[data-n="chats"]');cb.textContent=c||'';cb.dataset.n=c;if(chatTab){if(c)chatTab.setAttribute('aria-label','Чаты, непрочитанных: '+c);else chatTab.removeAttribute('aria-label')}if($('#meAv'))$('#meAv').innerHTML=av('me',32);$('#navMeAv').innerHTML=av('me',26)}
 function nuoDraft(key,value){
  const drafts=S.chatDrafts||(S.chatDrafts={});
  if(value===undefined)return Object.hasOwn(drafts,key)&&typeof drafts[key]==='string'?drafts[key]:'';
@@ -1462,8 +1474,12 @@ function render(keep){const v=V.v,el=$('#view'),chatSearchFocused=v==='chats'&&d
  el.style.zoom=S.settings.big&&!['reels','chat'].includes(v)?1.08:'';
  if(v==='reels'){if(restoreReel){const rl=el.querySelector('#rl'),target=rl&&[...rl.querySelectorAll('.reel')].find(x=>x.dataset.id===restoreReel.id),video=target?.querySelector('video');if(target){rl.scrollTop=target.offsetTop;if(video){if(restoreReel.paused)video.dataset.manualPause='1';video.muted=restoreReel.muted;video.addEventListener('loadedmetadata',()=>{if(Number.isFinite(video.duration)&&restoreReel.time>0)video.currentTime=Math.min(restoreReel.time,Math.max(0,video.duration-.05))},{once:true})}}}setupReels()}if(v!=='chat')window.NuoChatLive?.leave();
  badges();
- document.querySelectorAll('#nav [data-n]').forEach(b=>b.classList.toggle('on',b.dataset.n===({chat:'chats',group:'feed',stats:'',settings:'',map:'search'}[v]??v)));
- $('#nav').style.display=v==='chat'?'none':'';
+ const dock=$('#nav'), current=({chat:'chats',group:'feed',stats:'',settings:'',map:'search'}[v]??v);
+ let dockIndex=-1;
+ dock.querySelectorAll('[data-n]').forEach((b,i)=>{const active=b.dataset.n===current;b.classList.toggle('on',active);if(active){dockIndex=i;b.setAttribute('aria-current','page')}else b.removeAttribute('aria-current')});
+ if(dockIndex>=0)dock.style.setProperty('--nuo-active-tab',dockIndex);
+ dock.toggleAttribute('data-current',dockIndex>=0);
+ dock.style.display=v==='chat'?'none':'';
  if(!keep){window.scrollTo({top:0,left:0,behavior:'instant'});el.scrollTop=0;document.documentElement.scrollTop=0;document.body.scrollTop=0;}
  if(v==='chats'){const inp=$('#nuoChatQuery');inp.oninput=()=>{V.chatQuery=inp.value;$('#nuoChatList').innerHTML=chatListRows();$('[data-a=chatqueryclear]').hidden=!V.chatQuery;const row=$('#view .online');if(row)row.hidden=!!V.chatQuery};if(chatSearchFocused){inp.focus({preventScroll:true});try{inp.setSelectionRange(chatSearchCaret,chatSearchCaret)}catch{}}}
  if(v==='chat'){queueMicrotask(()=>window.NuoChatLive?.enter());const ms=$('#msgs');ms.scrollTop=ms.scrollHeight;const ci=$('#ci'),key=V.chat;ci.value=nuoDraft(key);nuoReplyComposer();const updateComposer=()=>{const e=!ci.value.trim();$('#csend').hidden=e;$('#cf [data-a=rec]').hidden=!e};ci.oninput=()=>{updateComposer();nuoDraft(key,ci.value);if(ci.value.trim())window.NuoChatLive?.typing(key)};updateComposer();ms.addEventListener('scroll',()=>{const b=$('#nuoChatBottom');if(b)b.hidden=ms.scrollHeight-ms.scrollTop-ms.clientHeight<160},{passive:true});$('#cimg').onchange=e=>readImg(e.target.files[0],u=>{if(V.v==='chat'&&V.chat===key)pushMsg({img:u});else sendMsg(key,{img:u})});$('#csi').oninput=e=>{const q=e.target.value.toLowerCase();document.querySelectorAll('#msgs .m').forEach(x=>x.hidden=!!q&&!x.textContent.toLowerCase().includes(q))}}
@@ -1472,15 +1488,26 @@ function render(keep){const v=V.v,el=$('#view'),chatSearchFocused=v==='chats'&&d
 /* Nuo Motion: native Web Animations API, no dependency or forced reflow. */
 const NuoMotion={
  reduced:()=>!!S.settings.reduceMotion||window.matchMedia?.('(prefers-reduced-motion: reduce)').matches||false,
- easing:'cubic-bezier(.2,.8,.2,1)',
+ easing:'cubic-bezier(.22,.7,.2,1)',
+ running:new WeakMap(),
  play(el,frames,options={}){
-  if(!el||this.reduced()||!el.animate)return null;
-  try{if(el.id==='view')el.getAnimations?.().forEach(a=>a.cancel());return el.animate(frames,{duration:240,easing:this.easing,fill:'none',...options})}catch{return null}
+  if(!el)return null;
+  try{
+   this.running.get(el)?.cancel();
+   if(this.reduced()||!el.animate)return null;
+   const animation=el.animate(frames,{duration:180,easing:this.easing,fill:'none',...options});
+   this.running.set(el,animation);
+   const clear=()=>{if(this.running.get(el)===animation)this.running.delete(el)};
+   animation.addEventListener('finish',clear,{once:true});
+   animation.addEventListener('cancel',clear,{once:true});
+   return animation;
+  }catch{return null}
  },
  screen(view){
-  this.play(view,[{opacity:.5,transform:'translate3d(0,8px,0)'},{opacity:1,transform:'translate3d(0,0,0)'}],{duration:220});
-  const nav=document.querySelector('#nav button.on svg');
-  this.play(nav,[{transform:'scale(.88)'},{transform:'scale(1.08)',offset:.6},{transform:'scale(1)'}],{duration:260});
+  const frames=view?.classList.contains('full')
+   ?[{opacity:.94},{opacity:1}]
+   :[{opacity:.9,transform:'translate3d(0,5px,0)'},{opacity:1,transform:'translate3d(0,0,0)'}];
+  this.play(view,frames,{duration:165});
  },
  verify(root){
   if(!root)return;
@@ -1523,7 +1550,7 @@ function go(v,o={}){const previous=V.v,{swipe,...state}=o;Object.assign(V,{v},st
   if(a.tabZone){const tabs=['for','fol','grp'],tab=tabs[tabs.indexOf(a.tab)+(dx<0?1:-1)];if(tab){V.tab=tab;render();next=null}else return}
   else{if(!next)return;go(next,next==='profile'?{prof:'me',ptab:'posts',swipe:true}:{swipe:true})}
   suppressUntil=performance.now()+180;
-  NuoMotion.play($('#view'),[{opacity:.82,transform:`translate3d(${dx<0?24:-24}px,0,0)`},{opacity:1,transform:'translate3d(0,0,0)'}],{duration:240});
+  NuoMotion.play($('#view'),[{opacity:.92,transform:`translate3d(${dx<0?14:-14}px,0,0)`},{opacity:1,transform:'translate3d(0,0,0)'}],{duration:180});
  },{passive:true});
  document.addEventListener('click',e=>{if(performance.now()<suppressUntil&&e.target.closest('#view')){e.preventDefault();e.stopImmediatePropagation()}},true);
  document.addEventListener('touchcancel',reset,{passive:true});
