@@ -964,7 +964,7 @@ async function olderMessages(key){
  }catch(e){fail(e,'Не удалось загрузить историю')}
  finally{HISTORY_LOADING.delete(key);if(V.v==='chat'&&V.chat===key){const btn=document.querySelector('#oldermsgs');if(btn){btn.disabled=false;btn.textContent='Загрузить ранние сообщения'}}}
 }
-function chat(){const id=V.chat,u=U(id),L=S.chats[id]||[],g=id.startsWith('gc_');if(CONV[id])SERVER_UNREAD[CONV[id]]=0;L.forEach(x=>delete x.u);S.lastRead[id]=Date.now();save();
+function chat(){const id=V.chat,u=U(id),L=S.chats[id]||[],g=id.startsWith('gc_');
  return `<div class="chat" style="--h:${u.h}"><div class="chd"><button class="tb" data-a="go" data-v="chats" aria-label="Назад">${ic('back')}</button>${g?av(id,40):`<button data-a="prof" data-u="${id}">${av(id,40)}</button>`}<div class="tx" ${g?'':`data-a="prof" data-u="${id}"`}><b>${esc(u.name)}</b>${g?'':vf(id)}<br><small ${g?'style="color:var(--mute)"':''}>${g?esc(['Вы',...u.members.map(x=>U(x).name.split(' ')[0])].join(', ')):lastSeen(id)}</small></div><button class="tb" data-a="call" data-k="a" aria-label="Аудиозвонок">${ic('phone',21)}</button><button class="tb" data-a="call" data-k="v" aria-label="Видеозвонок">${ic('video',22)}</button><button class="tb" data-a="chmore" aria-label="Ещё">${ic('more',22)}</button></div><div class="csearch" id="csr" hidden><input id="csi" placeholder="Поиск в чате" autocomplete="off"></div><div class="msgs" id="msgs">${L.filter(x=>x.id&&!x.pending).length>=40&&!HISTORY_END.has(id)?`<button type="button" class="btn ghost" id="oldermsgs" data-a="oldermsgs" style="display:block;margin:12px auto">Загрузить ранние сообщения</button>`:""}${S.disap[id]?'<div class="sys">Исчезающие сообщения: 24 часа</div>':''}${L.map((x,i)=>x.exp&&x.exp<Date.now()?'':msgHTML(x,i)).join('')||`<div class="empty"><b>Напишите первым</b>Скажите «привет»</div>`}</div>
  <button class="nuo-chat-bottom" id="nuoChatBottom" data-a="chatbottom" aria-label="К последним сообщениям" hidden>↓</button><div class="stkp" id="stkp" hidden>${STK.map(x=>`<button data-a="stk" data-s="${x}">${x}</button>`).join('')}</div>
  <form class="cin" id="cf"><label class="cb" aria-label="Фото">${ic('img',22)}<input type="file" id="cimg" accept="image/*" hidden></label><button type="button" class="cb" data-a="stkt" aria-label="Стикеры">${ic('smile',22)}</button><input id="ci" placeholder="Сообщение" maxlength="4000" autocomplete="off"><button type="button" class="btn" data-a="rec" aria-label="Голосовое сообщение">${ic('mic',22,2.2)}</button><button class="btn" id="csend" aria-label="Отправить" hidden>${ic('send',22,2.4)}</button></form></div>`}
@@ -1795,6 +1795,53 @@ const API={
  async req(id,ok){try{if(ok)await q(sb.from('follows').update({status:'accepted'}).eq('follower',sid(id)).eq('following',MYID));else await q(sb.from('follows').delete().eq('follower',sid(id)).eq('following',MYID))}catch(e){fail(e)}},
  async newChat(n,ms){try{const id=await q(sb.rpc('create_group_chat',{gname:n,members:ms.map(sid)}));const key='gc_'+id;CONV[key]=id;KEYOF[id]=key;return key}catch(e){fail(e,'Группа не создана');return null}},
  async readNotifs(){try{await q(sb.from('notifications').update({read:true}).eq('user_id',MYID).eq('read',false))}catch(e){console.warn('[Nuo] notifications read sync',e)}}};
+// Persist read receipts only for server-backed messages and never move a receipt backwards.
+const NuoReadDone=new Map(),NuoReadBusy=new Set();
+function nuoApplyRead(row){
+ const key=KEYOF[row.conv_id],at=Date.parse(row.last_read_at);
+ if(!key||!Number.isFinite(at))return;
+ const L=S.chats[key]||[];
+ if(row.user_id===MYID){
+  NuoReadDone.set(row.conv_id,Math.max(NuoReadDone.get(row.conv_id)||0,at));
+  S.lastRead[key]=Math.max(S.lastRead[key]||0,at);
+  let cleared=0;
+  L.forEach(m=>{if(m.u&&m.time<=at){delete m.u;cleared++}});
+  if(!L.some(m=>m.u))SERVER_UNREAD[row.conv_id]=0;
+  else if(SERVER_UNREAD[row.conv_id]!=null)SERVER_UNREAD[row.conv_id]=Math.max(0,SERVER_UNREAD[row.conv_id]-cleared);
+  badges();if(V.v==='chats')render(1);
+ }else{
+  L.forEach((m,i)=>{
+   if(m.f!=='me'||m.pending||m.time>at||m.rd)return;
+   m.rd=true;
+   if(V.v==='chat'&&V.chat===key){
+    const tick=document.querySelector('#msgs [data-i="'+i+'"] .tick');
+    if(tick){tick.classList.add('rd');tick.title='Прочитано';tick.setAttribute('aria-label','Прочитано');tick.textContent='✓✓'}
+   }
+  });
+ }
+ save();
+}
+async function nuoReadCurrent(){
+ if(!MYID||!sb||V.v!=='chat'||document.visibilityState!=='visible'||!navigator.onLine)return;
+ const user=MYID,key=V.chat,conv=CONV[key];
+ if(!conv||NuoReadBusy.has(conv))return;
+ const at=(S.chats[key]||[]).reduce((max,m)=>m.f!=='me'&&m.f!=='sys'&&m.id&&Number.isFinite(m.time)?Math.max(max,m.time):max,0);
+ if(!at||at<=(NuoReadDone.get(conv)||0))return;
+ NuoReadBusy.add(conv);
+ try{
+  const date=new Date(at).toISOString();
+  await q(sb.from('conversation_reads').upsert({conv_id:conv,user_id:user,last_read_at:date},{onConflict:'conv_id,user_id',ignoreDuplicates:true}));
+  await q(sb.from('conversation_reads').update({last_read_at:date}).eq('conv_id',conv).eq('user_id',user).lt('last_read_at',date));
+  if(MYID===user)nuoApplyRead({conv_id:conv,user_id:user,last_read_at:date});
+ }catch(e){console.warn('[Nuo] read receipt sync',e)}
+ finally{
+  NuoReadBusy.delete(conv);
+  if(MYID===user&&V.v==='chat'&&V.chat===key&&(NuoReadDone.get(conv)||0)>=at&&(S.chats[key]||[]).some(m=>m.f!=='me'&&m.f!=='sys'&&m.id&&m.time>at))queueMicrotask(nuoReadCurrent);
+ }
+}
+window.NuoChatLive={enter:nuoReadCurrent,readCurrent:nuoReadCurrent,watchReads:nuoReadCurrent,stopReads(){NuoReadDone.clear();NuoReadBusy.clear()}};
+window.addEventListener('online',nuoReadCurrent);
+document.addEventListener('visibilitychange',nuoReadCurrent);
 // Keep a single authenticated realtime channel and recover from socket failures.
 let RTCH=null,RTRETRY=null,RTATTEMPT=0;
 function realtime(){
@@ -1804,6 +1851,8 @@ function realtime(){
  const user=MYID;
  const channel=sb.channel('lumora-rt')
   .on('postgres_changes',{event:'INSERT',schema:'public',table:'messages'},x=>{if(MYID===user)onMsg(x.new)})
+  .on('postgres_changes',{event:'INSERT',schema:'public',table:'conversation_reads'},x=>{if(MYID===user)nuoApplyRead(x.new)})
+  .on('postgres_changes',{event:'UPDATE',schema:'public',table:'conversation_reads'},x=>{if(MYID===user)nuoApplyRead(x.new)})
   .on('postgres_changes',{event:'INSERT',schema:'public',table:'notifications',filter:'user_id=eq.'+user},x=>{if(MYID===user)onNotif(x.new)})
   .on('postgres_changes',{event:'INSERT',schema:'public',table:'posts'},x=>{if(MYID===user)onPost(x.new)});
  RTCH=channel;
@@ -1813,7 +1862,7 @@ function realtime(){
    const recovering=RTATTEMPT>0;
    RTATTEMPT=0;
    if(RTRETRY){clearTimeout(RTRETRY);RTRETRY=null}
-   if(recovering&&typeof refresh==='function')refresh();
+   if(recovering&&typeof refresh==='function')refresh();nuoReadCurrent();
   }else if(['CHANNEL_ERROR','TIMED_OUT','CLOSED'].includes(status)){
    if(RTRETRY||!navigator.onLine||MYID!==user)return;
    const delay=Math.min(30000,1000*Math.pow(2,Math.min(RTATTEMPT++,5)));
@@ -1824,7 +1873,7 @@ function realtime(){
 window.addEventListener('online',()=>{if(MYID)realtime()});
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&MYID&&(!RTCH||RTCH.state!=='joined'))realtime()});
 async function onMsg(r){if(r.sender===MYID)return;let key=KEYOF[r.conv_id];if(!key){try{await loadAll()}catch(e){return}key=KEYOF[r.conv_id];if(!key)return}
- const L=S.chats[key]=S.chats[key]||[];if(L.some(x=>x.id===r.id)){badges();if(V.v==='chats')render(1);return}const m=mapMsg(r,key),here=V.v==='chat'&&V.chat===key;if(here){delete m.u;S.lastRead[key]=Date.now()}L.push(m);if(!here)SERVER_UNREAD[r.conv_id]=(SERVER_UNREAD[r.conv_id]??0)+1;save();
+ const L=S.chats[key]=S.chats[key]||[];if(L.some(x=>x.id===r.id)){badges();if(V.v==='chats')render(1);return}const m=mapMsg(r,key),here=V.v==='chat'&&V.chat===key;L.push(m);if(!here||document.visibilityState!=='visible')SERVER_UNREAD[r.conv_id]=(SERVER_UNREAD[r.conv_id]??0)+1;save();
  if(here){window.NuoChatLive?.readCurrent();const ms=$('#msgs');if(ms){const near=ms.scrollHeight-ms.scrollTop-ms.clientHeight<150;ms.querySelector('.empty')?.remove();ms.insertAdjacentHTML('beforeend',msgHTML(m,L.length-1));if(near)ms.scrollTop=ms.scrollHeight;else{const b=$('#nuoChatBottom');if(b)b.hidden=false}hyd();NuoMotion.play(ms.lastElementChild,[{opacity:.4,transform:'translateY(6px)'},{opacity:1,transform:'translateY(0)'}],{duration:180})}}else{badges();if(V.v==='chats')render(1);if(S.settings.nMsg)toast('Новое сообщение от '+U(m.f).name)}}
 function onNotif(n){if(!n.actor)return;const x={id:n.id,k:n.kind,u:cid(n.actor),p:n.post_id||undefined,t:n.text||undefined,time:Date.parse(n.created_at),n:1};if(S.notifs.some(y=>y.id===x.id))return;S.notifs.unshift(x);const pp=x.p&&findP(x.p);if(pp){if(x.k==='like')pp.likes++;if(x.k==='rep')pp.reposts++;if(x.k==='cmt')refreshComments(pp)}if(x.k==='fol')S.me.fol++;badges();const on={like:'nLike',cmt:'nCmt',fol:'nFol',rep:'nLike'}[x.k];if(!on||S.settings[on])toast(U(x.u).name+' '+(NK[x.k]?.[0]||''));if(V.v==='notifs')render(1)}
 async function refreshComments(pp){try{mapComments(pp,await q(sb.from('comments').select('*').eq('post_id',pp.id)))}catch(e){}}
