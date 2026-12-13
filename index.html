@@ -108,6 +108,12 @@ input,textarea{font:inherit;font-size:16px;color:var(--ink)}
 .nuo-reply-flash{outline:2px solid var(--pri);outline-offset:3px}
 .rxb{max-width:100%;flex-wrap:wrap}.rxb button{flex-shrink:0}
 </style>
+<style>
+#nuoChatActivity.nuo-active{color:var(--pri);font-weight:700}
+#nuoChatActivity.nuo-typing{animation:nuoTypingPulse 1.35s ease-in-out infinite}
+@keyframes nuoTypingPulse{50%{opacity:.55}}
+@media(prefers-reduced-motion:reduce){#nuoChatActivity.nuo-typing{animation:none}}
+</style>
 </head>
 <body>
 <style>
@@ -1009,7 +1015,7 @@ async function olderMessages(key){
  finally{HISTORY_LOADING.delete(key);if(V.v==='chat'&&V.chat===key){const btn=document.querySelector('#oldermsgs');if(btn){btn.disabled=false;btn.textContent='Загрузить ранние сообщения'}}}
 }
 function chat(){const id=V.chat,u=U(id),L=S.chats[id]||[],g=id.startsWith('gc_');
- return `<div class="chat" style="--h:${u.h}"><div class="chd"><button class="tb" data-a="go" data-v="chats" aria-label="Назад">${ic('back')}</button>${g?av(id,40):`<button data-a="prof" data-u="${id}">${av(id,40)}</button>`}<div class="tx" ${g?'':`data-a="prof" data-u="${id}"`}><b>${esc(u.name)}</b>${g?'':vf(id)}<br><small ${g?'style="color:var(--mute)"':''}>${g?esc(['Вы',...u.members.map(x=>U(x).name.split(' ')[0])].join(', ')):lastSeen(id)}</small></div><button class="tb" data-a="call" data-k="a" aria-label="Аудиозвонок">${ic('phone',21)}</button><button class="tb" data-a="call" data-k="v" aria-label="Видеозвонок">${ic('video',22)}</button><button class="tb" data-a="chmore" aria-label="Ещё">${ic('more',22)}</button></div><div class="csearch" id="csr" hidden><input id="csi" placeholder="Поиск в чате" autocomplete="off"></div><div class="msgs" id="msgs">${L.filter(x=>x.id&&!x.pending).length>=40&&!HISTORY_END.has(id)?`<button type="button" class="btn ghost" id="oldermsgs" data-a="oldermsgs" style="display:block;margin:12px auto">Загрузить ранние сообщения</button>`:""}${S.disap[id]?'<div class="sys">Исчезающие сообщения: 24 часа</div>':''}${L.map((x,i)=>x.exp&&x.exp<Date.now()?'':msgHTML(x,i)).join('')||`<div class="empty"><b>Напишите первым</b>Скажите «привет»</div>`}</div>
+ return `<div class="chat" style="--h:${u.h}"><div class="chd"><button class="tb" data-a="go" data-v="chats" aria-label="Назад">${ic('back')}</button>${g?av(id,40):`<button data-a="prof" data-u="${id}">${av(id,40)}</button>`}<div class="tx" ${g?'':`data-a="prof" data-u="${id}"`}><b>${esc(u.name)}</b>${g?'':vf(id)}<br><small id="nuoChatActivity" ${g?'style="color:var(--mute)"':''}>${g?esc(['Вы',...u.members.map(x=>U(x).name.split(' ')[0])].join(', ')):lastSeen(id)}</small></div><button class="tb" data-a="call" data-k="a" aria-label="Аудиозвонок">${ic('phone',21)}</button><button class="tb" data-a="call" data-k="v" aria-label="Видеозвонок">${ic('video',22)}</button><button class="tb" data-a="chmore" aria-label="Ещё">${ic('more',22)}</button></div><div class="csearch" id="csr" hidden><input id="csi" placeholder="Поиск в чате" autocomplete="off"></div><div class="msgs" id="msgs">${L.filter(x=>x.id&&!x.pending).length>=40&&!HISTORY_END.has(id)?`<button type="button" class="btn ghost" id="oldermsgs" data-a="oldermsgs" style="display:block;margin:12px auto">Загрузить ранние сообщения</button>`:""}${S.disap[id]?'<div class="sys">Исчезающие сообщения: 24 часа</div>':''}${L.map((x,i)=>x.exp&&x.exp<Date.now()?'':msgHTML(x,i)).join('')||`<div class="empty"><b>Напишите первым</b>Скажите «привет»</div>`}</div>
  <button class="nuo-chat-bottom" id="nuoChatBottom" data-a="chatbottom" aria-label="К последним сообщениям" hidden>↓</button><div class="stkp" id="stkp" hidden>${STK.map(x=>`<button data-a="stk" data-s="${x}">${x}</button>`).join('')}</div>
  <div class="nuo-reply-bar" id="nuoReplyBar" hidden><div class="nuo-reply-text"><b></b><small></small></div><button type="button" data-a="cancelreply" aria-label="Отменить ответ">${ic('x',20)}</button></div><form class="cin" id="cf"><label class="cb" aria-label="Фото">${ic('img',22)}<input type="file" id="cimg" accept="image/*" hidden></label><button type="button" class="cb" data-a="stkt" aria-label="Стикеры">${ic('smile',22)}</button><input id="ci" placeholder="Сообщение" maxlength="4000" autocomplete="off"><button type="button" class="btn" data-a="rec" aria-label="Голосовое сообщение">${ic('mic',22,2.2)}</button><button class="btn" id="csend" aria-label="Отправить" hidden>${ic('send',22,2.4)}</button></form></div>`}
 
@@ -1214,7 +1220,7 @@ function render(keep){const v=V.v,el=$('#view'),chatSearchFocused=v==='chats'&&d
  $('#nav').style.display=v==='chat'?'none':'';
  if(!keep){window.scrollTo({top:0,left:0,behavior:'instant'});el.scrollTop=0;document.documentElement.scrollTop=0;document.body.scrollTop=0;}
  if(v==='chats'){const inp=$('#nuoChatQuery');inp.oninput=()=>{V.chatQuery=inp.value;$('#nuoChatList').innerHTML=chatListRows();$('[data-a=chatqueryclear]').hidden=!V.chatQuery;const row=$('#view .online');if(row)row.hidden=!!V.chatQuery};if(chatSearchFocused){inp.focus({preventScroll:true});try{inp.setSelectionRange(chatSearchCaret,chatSearchCaret)}catch{}}}
- if(v==='chat'){queueMicrotask(()=>window.NuoChatLive?.enter());const ms=$('#msgs');ms.scrollTop=ms.scrollHeight;const ci=$('#ci'),key=V.chat;ci.value=nuoDraft(key);nuoReplyComposer();const updateComposer=()=>{const e=!ci.value.trim();$('#csend').hidden=e;$('#cf [data-a=rec]').hidden=!e};ci.oninput=()=>{updateComposer();nuoDraft(key,ci.value)};updateComposer();ms.addEventListener('scroll',()=>{const b=$('#nuoChatBottom');if(b)b.hidden=ms.scrollHeight-ms.scrollTop-ms.clientHeight<160},{passive:true});$('#cimg').onchange=e=>readImg(e.target.files[0],u=>{if(V.v==='chat'&&V.chat===key)pushMsg({img:u});else sendMsg(key,{img:u})});$('#csi').oninput=e=>{const q=e.target.value.toLowerCase();document.querySelectorAll('#msgs .m').forEach(x=>x.hidden=!!q&&!x.textContent.toLowerCase().includes(q))}}
+ if(v==='chat'){queueMicrotask(()=>window.NuoChatLive?.enter());const ms=$('#msgs');ms.scrollTop=ms.scrollHeight;const ci=$('#ci'),key=V.chat;ci.value=nuoDraft(key);nuoReplyComposer();const updateComposer=()=>{const e=!ci.value.trim();$('#csend').hidden=e;$('#cf [data-a=rec]').hidden=!e};ci.oninput=()=>{updateComposer();nuoDraft(key,ci.value);if(ci.value.trim())window.NuoChatLive?.typing(key)};updateComposer();ms.addEventListener('scroll',()=>{const b=$('#nuoChatBottom');if(b)b.hidden=ms.scrollHeight-ms.scrollTop-ms.clientHeight<160},{passive:true});$('#cimg').onchange=e=>readImg(e.target.files[0],u=>{if(V.v==='chat'&&V.chat===key)pushMsg({img:u});else sendMsg(key,{img:u})});$('#csi').oninput=e=>{const q=e.target.value.toLowerCase();document.querySelectorAll('#msgs .m').forEach(x=>x.hidden=!!q&&!x.textContent.toLowerCase().includes(q))}}
  hyd();if(v==='map'){const w=$('.mapw');if(w)w.scrollLeft=w.scrollWidth*.68-w.clientWidth/2}
  if(v==='search'){const i=$('#sq');i.oninput=()=>{V.q=i.value;$('#sres').innerHTML=sres();$('.nuo-search-clear').hidden=!V.q};i.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();rememberSearch();i.blur()}}}}
 /* Nuo Motion: native Web Animations API, no dependency or forced reflow. */
@@ -1860,7 +1866,7 @@ const API={
   if(error)throw error;
   const found=data||await q(sb.from('messages').select('id,sender,conv_id').eq('id',m.id).single());
   if(found.sender!==MYID||found.conv_id!==conv)throw Error('Не удалось подтвердить отправку');
-  m.id=found.id;delete m.pending;delete m.sendFailed;nuoPending(key,m,true);save();
+  m.id=found.id;delete m.pending;delete m.sendFailed;nuoPending(key,m,true);save();if(V.v==='chat'&&V.chat===key)nuoActivityRefresh();
  }catch(e){m.pending=true;m.sendFailed=true;nuoPending(key,m);save();fail(e,'Сообщение не отправлено')}finally{nuoUpdateBubble(key,m)}},
  async aura(a){try{const data={...a};delete data.time;delete data.sid;if(data.img)data.img=await upl(data.img);if(data.img)a.img=data.img;const r=await q(sb.from('auras').insert({author:MYID,data:JSON.parse(JSON.stringify(data))}).select('id').single());a.sid=r.id}catch(e){fail(e,'Аура не опубликована')}},
  async reel(r){const x=JSON.parse(JSON.stringify({music:r.music,mus:r.mus,remixOf:isSrv(r.remixOf)?r.remixOf:undefined,v:!!r.vid}));const d2=await q(sb.from('posts').insert({author:MYID,kind:'reel',text:r.text||'',media:[r.vid||r.img].filter(Boolean),extra:x}).select('id').single());r.id=d2.id},
@@ -1918,7 +1924,78 @@ async function nuoReadCurrent(){
   if(MYID===user&&V.v==='chat'&&V.chat===key&&(NuoReadDone.get(conv)||0)>=at&&(S.chats[key]||[]).some(m=>m.f!=='me'&&m.f!=='sys'&&m.id&&m.time>at))queueMicrotask(nuoReadCurrent);
  }
 }
-window.NuoChatLive={enter:nuoReadCurrent,readCurrent:nuoReadCurrent,watchReads:nuoReadCurrent,stopReads(){NuoReadDone.clear();NuoReadBusy.clear()}};
+// Ephemeral activity is scoped to an existing conversation; never publish draft content.
+let NuoActivity=null,NuoActivityQueue=Promise.resolve();
+function nuoActivityAllowed(){
+ return !!(sb&&MYID&&S.settings.online&&V.v==='chat'&&CONV[V.chat]&&!S.blocked.includes(V.chat)&&!document.hidden&&navigator.onLine);
+}
+function nuoActivityLabel(){
+ const el=document.querySelector('#nuoChatActivity');if(!el)return;
+ const a=NuoActivity,active=a&&a.key===V.chat&&a.ready&&nuoActivityAllowed();
+ const group=V.chat.startsWith('gc_'),u=U(V.chat);
+ const fallback=group?['Вы',...(u.members||[]).map(x=>U(x).name.split(' ')[0])].join(', '):lastSeen(V.chat);
+ const typing=!!(active&&a.typingUntil>Date.now());
+ const present=!!(active&&a.present);
+ el.textContent=typing?(group?'Кто-то печатает…':'Печатает…'):present?(group?'Участники в чате':'Сейчас в чате'):fallback;
+ el.classList.toggle('nuo-active',typing||present);el.classList.toggle('nuo-typing',typing);
+}
+function nuoActivityCurrent(a){return NuoActivity===a&&nuoActivityAllowed()&&V.chat===a.key&&MYID===a.user}
+async function nuoActivityClose(){
+ const a=NuoActivity;NuoActivity=null;
+ if(!a)return;
+ clearTimeout(a.typingTimer);a.ready=false;nuoActivityLabel();
+ try{await sb.removeChannel(a.channel)}catch(e){console.warn('[Nuo] activity cleanup',e)}
+}
+async function nuoActivitySync(){
+ const key=V.chat,conv=CONV[key],user=MYID;
+ if(!nuoActivityAllowed()){await nuoActivityClose();return}
+ if(NuoActivity?.conv===conv&&NuoActivity.user===user){nuoActivityLabel();return}
+ await nuoActivityClose();
+ if(!nuoActivityAllowed()||V.chat!==key||MYID!==user)return;
+ const channel=sb.channel('nuo-chat:'+conv,{config:{private:true,presence:{key:user},broadcast:{self:false}}});
+ // No fallback to a public channel if the private subscription fails.
+ const a={key,conv,user,channel,ready:false,present:false,typingUntil:0,lastTyping:0,typingTimer:null};
+ NuoActivity=a;
+ channel.on('presence',{event:'sync'},()=>{
+  if(!nuoActivityCurrent(a))return;
+  const state=channel.presenceState();
+  a.present=Object.keys(state).some(k=>k!==user&&Array.isArray(state[k])&&state[k].some(p=>p?.active===true));
+  nuoActivityLabel();
+ }).on('broadcast',{event:'nuo_typing'},()=>{
+  if(!nuoActivityCurrent(a)||!a.ready)return;
+  a.typingUntil=Date.now()+4000;clearTimeout(a.typingTimer);
+  nuoActivityLabel();a.typingTimer=setTimeout(()=>{a.typingUntil=0;if(nuoActivityCurrent(a))nuoActivityLabel()},4100);
+ }).subscribe(async status=>{
+  if(!nuoActivityCurrent(a))return;
+  a.ready=status==='SUBSCRIBED';
+  if(a.ready){try{await channel.track({active:true})}catch(e){console.warn('[Nuo] activity presence',e)}}
+  else{a.present=false;a.typingUntil=0;clearTimeout(a.typingTimer)}
+  nuoActivityLabel();
+ });
+}
+function nuoActivityRefresh(){
+ NuoActivityQueue=NuoActivityQueue.then(nuoActivitySync).catch(e=>console.warn('[Nuo] activity sync',e));
+}
+function nuoActivityTyping(key){
+ const a=NuoActivity,now=Date.now();
+ if(!a||!a.ready||a.key!==key||!nuoActivityCurrent(a)||now-a.lastTyping<1500)return;
+ a.lastTyping=now;
+ a.channel.send({type:'broadcast',event:'nuo_typing',payload:{active:true}}).catch(()=>{});
+}
+window.NuoChatLive={
+ enter(){nuoReadCurrent();nuoActivityRefresh()},
+ leave(){nuoActivityRefresh()},
+ typing:nuoActivityTyping,
+ readCurrent:nuoReadCurrent,
+ watchReads:nuoReadCurrent,
+ stopReads(){NuoReadDone.clear();NuoReadBusy.clear();nuoActivityRefresh()}
+};
+document.addEventListener('visibilitychange',nuoActivityRefresh);
+window.addEventListener('online',nuoActivityRefresh);
+window.addEventListener('offline',nuoActivityRefresh);
+window.addEventListener('pagehide',()=>{if(NuoActivity){try{NuoActivity.channel.untrack()}catch(e){}}});
+window.addEventListener('pageshow',nuoActivityRefresh);
+
 window.addEventListener('online',nuoReadCurrent);
 document.addEventListener('visibilitychange',nuoReadCurrent);
 // Keep a single authenticated realtime channel and recover from socket failures.
