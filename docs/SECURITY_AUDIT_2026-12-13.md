@@ -25,3 +25,16 @@ No production database migration or deployment is performed by this PR.
 - Run `node --test tests/report-flow.test.mjs` for a network-free check of the actual report action.
 - On an isolated backend with the existing moderation schema, submit one post report and one profile report from a test account. Confirm both appear in the moderator queue and can be closed. Confirm a rejected submission does not show success.
 - Do not use the current Vercel previews for write tests. Their checked-in build points at the live Supabase project.
+
+### Isolated browser build
+With a running [local Supabase stack](https://supabase.com/docs/guides/local-development) and a schema-only setup populated with test accounts, build with:
+
+```sh
+NUO_BACKEND=local \
+NUO_LOCAL_SUPABASE_URL=http://127.0.0.1:54321 \
+NUO_LOCAL_SUPABASE_ANON_KEY="$LOCAL_SUPABASE_ANON_KEY" \
+sh build.sh
+python3 -m http.server 4173 --bind 127.0.0.1 --directory dist
+```
+
+Open `http://127.0.0.1:4173` with a clean browser profile to avoid an old service worker. Confirm browser requests point to loopback before running write scenarios. A missing, partial or nonlocal configuration aborts the build when local mode is requested. The usual build remains unchanged and must not be used for tests that write. Run `node --test tests/*.test.mjs` for network-free checks.
