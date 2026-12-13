@@ -170,7 +170,7 @@ input,textarea{font:inherit;font-size:16px;color:var(--ink)}
 .voice .nuo-voice-time{white-space:nowrap;font-variant-numeric:tabular-nums;font-size:12px}
 @media(max-width:360px){.voice{gap:4px;min-width:0}.voice .wave i:nth-child(n+16){display:none}}
 </style>
-<style>#nuoRemoteCall{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#0b0b0f}#call .cinfo{background:#0005;border-radius:20px;padding:10px}#call .nuo-accept{background:#18a05c;font-size:28px}#nuoCallAudio{position:relative;z-index:3;padding:10px;color:#fff}</style><style>#call .cw{grid-template-rows:minmax(0,1fr) auto auto}#call .cinfo{align-self:start;background:transparent;max-width:100%}#call .cinfo span{font-size:14px}#call.nuo-call-video-ready .cinfo{opacity:.75;background:#0007}#call #nuoRemoteCall::-webkit-media-controls{display:none!important}#call #nuoRemoteCall::-webkit-media-controls-start-playback-button{display:none!important}#nuoCallAudio[hidden]{display:none!important}</style></head>
+<style>#nuoRemoteCall{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#0b0b0f}#call .cinfo{background:#0005;border-radius:20px;padding:10px}#call .nuo-accept{background:#18a05c;font-size:28px}#nuoCallAudio{position:relative;z-index:3;padding:10px;color:#fff}</style><style>#call .cw{grid-template-rows:minmax(0,1fr) auto auto}#call .cinfo{align-self:start;background:transparent;max-width:100%}#call .cinfo span{font-size:14px}#call.nuo-call-video-ready .cinfo{opacity:.75;background:#0007}#call #nuoRemoteCall::-webkit-media-controls{display:none!important}#call #nuoRemoteCall::-webkit-media-controls-start-playback-button{display:none!important}#nuoCallAudio[hidden]{display:none!important}</style><style>#nuoRemoteAudio{display:none}#call.nuo-call-video-ready .cinfo{align-self:start;opacity:.85}#call.nuo-call-video-ready .cinfo .av{display:none}</style></head>
 <body>
 <style>
 #app{max-width:560px;margin:0 auto;min-height:100%;background:var(--bg);position:relative;box-shadow:0 0 60px rgb(0 0 0/.08)}
@@ -1727,7 +1727,7 @@ document.addEventListener('click',async e=>{const t=e.target.closest('[data-a]')
  case 'call':startCall(V.chat,t.dataset.k==='v');break;
  case 'cend':await endCall();break;
  case 'caccept':await nuoAcceptCall();break;
- case 'cplay':{const v=$('#nuoRemoteCall');if(v&&CALL?.connectedAt)try{v.muted=false;await v.play();if(CALL.video&&CALL.remote?.getVideoTracks().length){v.style.visibility='visible';$('#call').classList.add('nuo-call-video-ready')}t.hidden=true}catch(e){toast('Не удалось включить звук')}break}
+ case 'cplay':{if(CALL?.connectedAt){nuoCallRecoverMedia(CALL);nuoCallAudio(CALL,true)}break}
  case 'cmic':case 'ccam':{if(!CALL?.stream)break;const tracks=a==='cmic'?CALL.stream.getAudioTracks():CALL.stream.getVideoTracks();const enabled=!tracks.some(x=>x.enabled);tracks.forEach(x=>x.enabled=enabled);t.classList.toggle('off',!enabled);t.setAttribute('aria-pressed',String(!enabled));break}
  case 'accts':acctSheet();break;
  case 'swacct':{const k=t.dataset.k;if(k===KEY){closeSh();break}let n=null;try{n=JSON.parse(localStorage.getItem(k))}catch(_){}if(!n){toast('Аккаунт не найден');break}save();KEY=k;try{localStorage.setItem('lumora.cur',k)}catch(_){}S=n;migrate();applySet();Object.assign(V,{tab:'for',aura:'',prof:'me',chat:'',arch:false});go('feed');toast('Вы вошли как '+S.me.name);break}
@@ -1912,21 +1912,62 @@ let CALL=null;
 function nuoCallStatus(c,text){if(CALL===c){const e=$('#cst');if(e)e.textContent=text}}
 function nuoCallUI(c,incoming=false){
  const u=U(c.peer);
- $('#call').innerHTML=`<div class="cw"><video id="nuoRemoteCall" autoplay playsinline muted style="visibility:hidden;pointer-events:none" disablepictureinpicture></video>${c.video?'<video id="cself" muted playsinline autoplay></video>':''}<div class="cinfo">${av(c.peer,100)}<b>${esc(u.name)}</b><span id="cst">${incoming?'Входящий вызов':'Подключение…'}</span></div><div class="cbar">${incoming?'<button class="nuo-accept" data-a="caccept" aria-label="Принять">✓</button>':`<button data-a="cmic" aria-label="Микрофон">${ic('mic',24)}</button>${c.video?`<button data-a="ccam" aria-label="Камера">${ic('video',24)}</button>`:''}`}<button class="cend" data-a="cend" aria-label="${incoming?'Отклонить':'Завершить'}">${ic('phone',26)}</button></div><button type="button" id="nuoCallAudio" data-a="cplay" hidden>Включить звук</button></div>`;
+ $('#call').innerHTML=`<div class="cw"><video id="nuoRemoteCall" autoplay playsinline muted style="visibility:hidden;pointer-events:none" disablepictureinpicture></video><audio id="nuoRemoteAudio" autoplay playsinline></audio>${c.video?'<video id="cself" muted playsinline autoplay></video>':''}<div class="cinfo">${av(c.peer,100)}<b>${esc(u.name)}</b><span id="cst">${incoming?'Входящий вызов':'Подключение…'}</span></div><div class="cbar">${incoming?'<button class="nuo-accept" data-a="caccept" aria-label="Принять">✓</button>':`<button data-a="cmic" aria-label="Микрофон">${ic('mic',24)}</button>${c.video?`<button data-a="ccam" aria-label="Камера">${ic('video',24)}</button>`:''}`}<button class="cend" data-a="cend" aria-label="${incoming?'Отклонить':'Завершить'}">${ic('phone',26)}</button></div><button type="button" id="nuoCallAudio" data-a="cplay" hidden>Включить звук</button></div>`;
  $('#call').classList.add('open');
  if(c.stream&&$('#cself'))$('#cself').srcObject=c.stream;
- if(c.remote&&c.connectedAt)nuoCallRemote(c);
+ if(c.remote)nuoCallRemote(c);
+}
+function nuoCallVideoReady(c,v){
+ if(CALL!==c||!v.isConnected||v!==$('#nuoRemoteCall'))return;
+ if(v.videoWidth>0&&v.videoHeight>0&&v.readyState>=2){v.style.visibility='visible';$('#call').classList.add('nuo-call-video-ready')}
+}
+function nuoCallAudio(c,manual=false){
+ const a=$('#nuoRemoteAudio'),button=$('#nuoCallAudio');
+ if(CALL!==c||!a||!c.audioStream?.getAudioTracks().length)return;
+ if(a.srcObject!==c.audioStream)a.srcObject=c.audioStream;
+ if(c.audioPlaying&&!manual&&!a.paused)return;
+ a.muted=false;
+ const attempt=a.play();
+ if(attempt?.then)attempt.then(()=>{if(CALL===c){c.audioPlaying=true;if(button)button.hidden=true}}).catch(()=>{if(CALL===c){c.audioPlaying=false;if(button)button.hidden=false}});
 }
 function nuoCallRemote(c){
- if(CALL!==c)return;
- const v=$('#nuoRemoteCall');if(!v||!c.connectedAt||!c.remote)return;
- v.srcObject=c.remote;v.muted=false;
- if(c.video&&c.remote.getVideoTracks().length){v.addEventListener('playing',()=>{if(CALL===c){v.style.visibility='visible';$('#call').classList.add('nuo-call-video-ready')}},{once:true});}
- v.play().catch(()=>{if(CALL===c&&$('#nuoCallAudio'))$('#nuoCallAudio').hidden=false});
+ if(CALL!==c||!c.remote)return;
+ const v=$('#nuoRemoteCall');
+ if(!c.videoStream)c.videoStream=new MediaStream();
+ if(!c.audioStream)c.audioStream=new MediaStream();
+ for(const t of c.remote.getTracks()){
+  const target=t.kind==='video'?c.videoStream:c.audioStream;
+  if(!target.getTracks().some(x=>x.id===t.id))target.addTrack(t);
+ }
+ if(v&&c.video&&c.videoStream.getVideoTracks().length){
+  v.muted=true;v.defaultMuted=true;v.playsInline=true;
+  if(v.srcObject!==c.videoStream){
+   for(const ev of ['loadeddata','playing','resize','timeupdate'])v.addEventListener(ev,()=>nuoCallVideoReady(c,v));
+   v.srcObject=c.videoStream;
+  }
+  nuoCallVideoReady(c,v);
+  if(v.paused)v.play().then(()=>nuoCallVideoReady(c,v)).catch(()=>{});
+ }
+ if(c.connectedAt)nuoCallAudio(c);
+}
+function nuoCallTrack(c,track){
+ if(CALL!==c||!track)return;
+ c.remote=c.remote||new MediaStream();
+ if(!c.remote.getTracks().some(t=>t.id===track.id)){
+  c.remote.addTrack(track);
+  track.addEventListener('unmute',()=>nuoCallRemote(c));
+  track.addEventListener('ended',()=>{if(CALL!==c)return;c.remote.removeTrack(track);c.videoStream?.removeTrack(track);c.audioStream?.removeTrack(track);if(track.kind==='video'&&!c.videoStream?.getVideoTracks().length){const v=$('#nuoRemoteCall');if(v)v.style.visibility='hidden';$('#call').classList.remove('nuo-call-video-ready')}});
+ }
+ nuoCallRemote(c);
+}
+function nuoCallRecoverMedia(c){
+ if(CALL!==c||!c.pc)return;
+ for(const receiver of c.pc.getReceivers())if(receiver.track?.readyState==='live')nuoCallTrack(c,receiver.track);
+ nuoCallRemote(c);
 }
 function nuoCallCleanup(c){
  if(!c)return;
- clearTimeout(c.deadline);clearInterval(c.timer);clearTimeout(c.disconnect);clearTimeout(c.iceRetry);
+ clearTimeout(c.deadline);clearInterval(c.timer);clearTimeout(c.disconnect);clearTimeout(c.iceRetry);clearInterval(c.mediaRecovery);
  c.pc?.close();c.stream?.getTracks().forEach(t=>t.stop());
  if(CALL===c){CALL=null;$('#call').classList.remove('open','nuo-call-video-ready');$('#call').innerHTML=''}
 }
@@ -2004,11 +2045,12 @@ async function nuoCallPeer(c){
 
  stream.getTracks().forEach(t=>pc.addTrack(t,stream));
  if($('#cself'))$('#cself').srcObject=stream;
- pc.ontrack=e=>{if(CALL!==c)return;if(e.streams[0])c.remote=e.streams[0];else{c.remote=c.remote||new MediaStream();c.remote.addTrack(e.track)}nuoCallRemote(c)};
+ pc.ontrack=e=>{nuoCallTrack(c,e.track);};
  pc.onconnectionstatechange=()=>{
   if(CALL!==c)return;clearTimeout(c.disconnect);
   if(pc.connectionState==='connected'){
-   clearTimeout(c.deadline);if(!c.connectedAt)c.connectedAt=Date.now();nuoCallRemote(c);
+   clearTimeout(c.deadline);if(!c.connectedAt)c.connectedAt=Date.now();nuoCallRecoverMedia(c);
+   clearInterval(c.mediaRecovery);c.mediaRecovery=setInterval(()=>{if(CALL===c&&pc.connectionState==='connected')nuoCallRecoverMedia(c)},3000);
    pc.getStats().then(stats=>{if(CALL!==c)return;for(const s of stats.values()){if(s.type==='transport'&&s.selectedCandidatePairId){const pair=stats.get(s.selectedCandidatePairId);if(pair){const local=stats.get(pair.localCandidateId),remote=stats.get(pair.remoteCandidateId);c.route=local?.candidateType==='relay'||remote?.candidateType==='relay'?'relay':'direct';}}}}).catch(()=>{});
    clearInterval(c.timer);const tick=()=>nuoCallStatus(c,fdur((Date.now()-c.connectedAt)/1000));tick();c.timer=setInterval(tick,1000);
   }else if(pc.connectionState==='failed'){toast(nuoCallNetworkError(c));endCall('ended')}
