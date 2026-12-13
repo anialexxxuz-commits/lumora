@@ -1052,16 +1052,28 @@ document.addEventListener('click',async e=>{const t=e.target.closest('[data-a]')
  case 'rep':repost(p);closeSh();render(1);break;
  case 'share':share(p);break;
  case 'save':if(p.saved){p.saved=false;delete p.folder;save();API.save(p);t.classList.remove('on');toast('Удалено из сохранённого');break}openSh(`<h4>Сохранить в папку</h4><div class="mn"><button data-a="savein" data-id="${p.id}" data-f="">${ic('save',22)} Без папки</button>${S.folders.map(x=>`<button data-a="savein" data-id="${p.id}" data-f="${esc(x)}">${ic('save',22)} ${esc(x)}</button>`).join('')}</div><form class="cin" id="nff" data-id="${p.id}"><input id="nfi" placeholder="Новая папка" maxlength="30" autocomplete="off"><button class="btn" aria-label="Создать папку">${ic('plus',22,2.4)}</button></form>`);break;
- case 'more':openSh(`<div class="mn">${p.u==='me'?`<button data-a="pinp" data-id="${p.id}">${ic('pin',22)} ${S.me.pinned===p.id?'Открепить':'Закрепить в профиле'}</button><button data-a="thr" data-id="${p.id}">${ic('rep',22)} Продолжить тред</button><button data-a="promo" data-id="${p.id}">${ic('mega',22)} Продвигать</button><button class="red" data-a="del" data-id="${p.id}">${ic('trash',22)} Удалить пост</button>`:`<button data-a="follow" data-u="${p.u}">${ic('user2',22)} ${S.following.includes(p.u)?'Отписаться':'Подписаться'}</button><button data-a="why" data-id="${p.id}">${ic('info',22)} Почему я это вижу</button><button data-a="hide" data-id="${p.id}">${ic('eye',22)} Не интересно</button><button data-a="closet" data-u="${p.u}">${ic('users',22)} ${S.close.includes(p.u)?'Убрать из близких':'Добавить в близкие'}</button><button class="red" data-a="block" data-u="${p.u}">${ic('x',22)} Заблокировать</button><button class="red" data-a="report">${ic('flag',22)} Пожаловаться</button>`}<button data-a="copy" data-id="${p.id}">${ic('link',22)} Копировать ссылку</button></div>`);break;
+ case 'more':openSh(`<div class="mn">${p.u==='me'?`<button data-a="pinp" data-id="${p.id}">${ic('pin',22)} ${S.me.pinned===p.id?'Открепить':'Закрепить в профиле'}</button><button data-a="thr" data-id="${p.id}">${ic('rep',22)} Продолжить тред</button><button data-a="promo" data-id="${p.id}">${ic('mega',22)} Продвигать</button><button class="red" data-a="del" data-id="${p.id}">${ic('trash',22)} Удалить пост</button>`:`<button data-a="follow" data-u="${p.u}">${ic('user2',22)} ${S.following.includes(p.u)?'Отписаться':'Подписаться'}</button><button data-a="why" data-id="${p.id}">${ic('info',22)} Почему я это вижу</button><button data-a="hide" data-id="${p.id}">${ic('eye',22)} Не интересно</button><button data-a="closet" data-u="${p.u}">${ic('users',22)} ${S.close.includes(p.u)?'Убрать из близких':'Добавить в близкие'}</button><button class="red" data-a="block" data-u="${p.u}">${ic('x',22)} Заблокировать</button><button class="red" data-a="report" data-id="${p.id}">${ic('flag',22)} Пожаловаться</button>`}<button data-a="copy" data-id="${p.id}">${ic('link',22)} Копировать ссылку</button></div>`);break;
  case 'del':API.del(pid);S.reels=S.reels.filter(x=>x.id!==pid);S.posts=S.posts.filter(x=>x.id!==pid);S.reposts=S.reposts.filter(r=>r.id!==pid);save();closeSh();render(1);toast('Пост удалён');break;
  case 'hide':S.hiddenPosts.push(pid);S.posts=S.posts.filter(x=>x.id!==pid);save();closeSh();render(1);toast('Покажем меньше похожего');break;
- case 'report':closeSh();toast('Жалоба отправлена модераторам');break;
+ case 'report':{
+  closeSh();
+  if(!MYID){toast('Войдите в аккаунт, чтобы отправить жалобу');break}
+  const profile=t.dataset.u, target=profile||t.dataset.id;
+  if(!/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(target||'')){toast('Не удалось найти объект жалобы');break}
+  // admin_reports() reads this existing queue. The database assigns the reporter and status.
+  const report=profile?{target_user:target,reason:'other'}:{post_id:target,reason:'other'};
+  void (async()=>{try{
+   await q(sb.from('reports').insert(report));
+   toast('Жалоба отправлена модераторам');
+  }catch(e){fail(e,'Не удалось отправить жалобу')}})();
+  break;
+ }
  case 'copy':{const url=location.origin+'/?p='+pid;try{navigator.clipboard.writeText(url).then(()=>toast('Ссылка скопирована'),()=>toast(url))}catch(_){toast(url)}closeSh();break}
  case 'sharep':{const url=location.origin+'/?u='+S.me.handle;try{navigator.clipboard.writeText(url).then(()=>toast('Ссылка на профиль скопирована'),()=>toast(url))}catch(_){toast(url)}break}
  case 'sendp':if(t.classList.contains('sent'))break;sendMsg(t.dataset.u,{p:pid,t:''});t.classList.add('sent');t.querySelector('span:last-child').textContent='Отправлено';break;
  case 'follow':{const id=t.dataset.u,i=S.following.indexOf(id);if(i>=0){S.following.splice(i,1);API.follow(id,0)}else{S.following.push(id);API.follow(id,1);toast(U(id).priv?'Запрос на подписку отправлен':`Вы подписались на ${U(id).name}`)}save();if($('#ob').classList.contains('open')){render(1);drawOB();break}closeSh();render(1);break}
  case 'tag':V.q='#'+t.dataset.t;go('search');break;
- case 'open':if(!S.posts.includes(p)){go('reels');setTimeout(()=>document.querySelector(`.reel[data-id="${p.id}"]`)?.scrollIntoView(),60);break}openSh(`<div class="sbody">${postHTML(p)}</div>`);break;
+ case 'open':showPost(p);break;
  case 'openchat':S.chats[t.dataset.u]=S.chats[t.dataset.u]||[];closeAura2();go('chat',{chat:t.dataset.u});break;
  case 'compose':compose();break;
  case 'caura':draft.aura=t.dataset.t;document.querySelectorAll('[data-a=caura]').forEach(c=>c.classList.toggle('on',c===t));break;
@@ -1176,7 +1188,7 @@ document.addEventListener('click',async e=>{const t=e.target.closest('[data-a]')
  case 'lvgift':donate(LV.host);break;
  case 'apv':{const a=S.auras[t.dataset.u];if(a.poll.voted)break;a.poll[t.dataset.k]++;a.poll.voted=t.dataset.k;save();showAura();break}
  case 'aepoll':ad.poll=!ad.poll;drawAE();break;
- case 'pmore':{const id=t.dataset.u,cl=S.close.includes(id);openSh(`<div class="mn"><button data-a="closet" data-u="${id}">${ic('users',22)} ${cl?'Убрать из близких':'Добавить в близкие'}</button><button data-a="donate" data-u="${id}">${ic('spark',22)} Отправить искры</button><button data-a="sharep2" data-u="${id}">${ic('link',22)} Копировать ссылку</button><button class="red" data-a="block" data-u="${id}">${ic('x',22)} ${S.blocked.includes(id)?'Разблокировать':'Заблокировать'}</button><button class="red" data-a="report">${ic('flag',22)} Пожаловаться</button></div>`);break}
+ case 'pmore':{const id=t.dataset.u,cl=S.close.includes(id);openSh(`<div class="mn"><button data-a="closet" data-u="${id}">${ic('users',22)} ${cl?'Убрать из близких':'Добавить в близкие'}</button><button data-a="donate" data-u="${id}">${ic('spark',22)} Отправить искры</button><button data-a="sharep2" data-u="${id}">${ic('link',22)} Копировать ссылку</button><button class="red" data-a="block" data-u="${id}">${ic('x',22)} ${S.blocked.includes(id)?'Разблокировать':'Заблокировать'}</button><button class="red" data-a="report" data-u="${id}">${ic('flag',22)} Пожаловаться</button></div>`);break}
  case 'closet':{const id=t.dataset.u,i=S.close.indexOf(id);if(i>=0)S.close.splice(i,1);else S.close.push(id);save();API.close(id,i<0);if(t.closest('#closel'))t.querySelector('.tg').classList.toggle('on',i<0);else{closeSh();render(1)}toast(i>=0?'Убрано из близких':'Добавлено в близкие');break}
  case 'block':{const id=t.dataset.u,i=S.blocked.indexOf(id);if(i>=0)S.blocked.splice(i,1);else{S.blocked.push(id);S.following=S.following.filter(x=>x!==id);S.close=S.close.filter(x=>x!==id)}save();API.block(id,i<0);closeSh();render(1);toast(i>=0?'Пользователь разблокирован':'Пользователь заблокирован');break}
  case 'sharep2':{const url=location.origin+'/?u='+U(t.dataset.u).handle;try{navigator.clipboard.writeText(url).then(()=>toast('Ссылка скопирована'),()=>toast(url))}catch(_){toast(url)}closeSh();break}
@@ -1484,10 +1496,33 @@ document.addEventListener('submit',async e=>{const f=e.target;if(f.id==='pwf'){e
    if(!data.session){AU.mode='in';authUI('Мы отправили письмо на '+em+'. Откройте ссылку в нём, затем войдите.');return}}
   else{const {error}=await sb.auth.signInWithPassword({email:em,password:pw});if(error){authUI(trErr(error.message));return}}}catch(err){authUI('Нет связи с сервером. Проверьте интернет.')}});
 function pwSheet(){openSh(`<h4>Новый пароль</h4><form class="cin" id="pwf" style="border:0;background:none"><input id="pwi" type="password" minlength="6" required placeholder="Минимум 6 символов" autocomplete="new-password"><button class="btn" aria-label="Сохранить">${ic('check',22,2.6)}</button></form>`)}
+const validPostId = id => typeof id==='string'&&/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(id);
+function showPost(p){
+ if(!p)return;
+ if(!S.posts.includes(p)){go('reels');setTimeout(()=>document.querySelector(`.reel[data-id="${p.id}"]`)?.scrollIntoView(),60);return}
+ openSh(`<div class="sbody">${postHTML(p)}</div>`);
+}
+async function openPostFromLink(){
+ const id=new URLSearchParams(location.search).get('p');
+ if(!validPostId(id))return;
+ if(S.hiddenPosts.includes(id)){toast('Публикация недоступна');return}
+ let p=findP(id);
+ try{
+  if(!p){
+   const record=await q(sb.from('posts').select('*').eq('id',id).maybeSingle());
+   if(record&&(record.author===MYID||S.users[record.author])){
+    const candidate=mapPost(record);
+    if(vis(candidate)){p=candidate;(record.kind==='reel'?S.reels:S.posts).unshift(p)}
+   }
+  }
+ }catch(e){fail(e,'Не удалось открыть публикацию');return}
+ if(!p||!vis(p)){toast('Публикация недоступна');return}
+ showPost(p);
+}
 let STARTED=0;
 async function start(user){if(STARTED)return;STARTED=1;MYID=user.id;EMAIL=user.email||'';let L=null;try{L=JSON.parse(localStorage.getItem('lumora.local.'+MYID))}catch(e){}Object.assign(S,emptyLocal(),L||{});S.settings={...SET0,...(L?.settings||{})};
  $('#boot').classList.add('open');try{await loadAll()}catch(e){fail(e,'Не удалось загрузить данные')}$('#boot').classList.remove('open');$('#auth').classList.remove('open');$('#auth').innerHTML='';
- applySet();Object.assign(V,{v:'feed',tab:S.following.length?'fol':'for'});render();if(S.lang!=='ru')tr(document.body);realtime();if(!S.onb)onboarding()}
+ applySet();Object.assign(V,{v:'feed',tab:S.following.length?'fol':'for'});render();if(S.lang!=='ru')tr(document.body);realtime();if(!S.onb)onboarding();void openPostFromLink()}
 applySet();render();
 sb=window.supabase?.createClient(SBURL,SBKEY);
 if(!sb){$('#boot').classList.remove('open');toast('Не удалось загрузить Nuo. Проверьте интернет и обновите страницу.')}else{

@@ -2,6 +2,7 @@ set -e
 mkdir -p dist
 cp index.html dist/index.html
 node fix.js
+node scripts/configure-backend.cjs dist/index.html
 LIB=@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js
 curl -fsSL https://cdn.jsdelivr.net/npm/$LIB -o dist/supabase.min.js || curl -fsSL https://unpkg.com/$LIB -o dist/supabase.min.js
 test $(wc -c < dist/supabase.min.js) -gt 50000
