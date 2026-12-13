@@ -146,6 +146,13 @@ input,textarea{font:inherit;font-size:16px;color:var(--ink)}
 #msgs .m[data-a="msg"]{touch-action:pan-y;-webkit-touch-callout:none}
 @media(prefers-reduced-motion:reduce){#msgs .rxb{animation:none}}
 </style>
+<style>
+#msgs .nuo-reaction-summary{display:flex;flex-wrap:wrap;gap:4px;margin-top:5px}
+#msgs .nuo-reaction-summary:empty{display:none}
+#msgs .nuo-reaction-chip{display:inline-flex;gap:4px;align-items:center;border-radius:13px;padding:2px 7px;background:rgb(127 127 127/.16);font-size:12px;line-height:1.6;color:inherit}
+#msgs .me .nuo-reaction-chip{background:rgb(255 255 255/.2)}
+#msgs .nuo-reaction-chip[aria-pressed=true],#msgs .nuo-msg-reactions button[aria-pressed=true]{outline:2px solid currentColor;outline-offset:-2px}
+</style>
 </head>
 <body>
 <style>
@@ -1029,6 +1036,72 @@ function nuoMenuMessage(menu){
 function nuoMessageAction(action,label,symbol,danger=false){
  return `<button type="button" class="nuo-msg-action ${danger?'danger':''}" data-a="${action}"><span aria-hidden="true">${symbol}</span>${label}</button>`;
 }
+const NUO_EMOJIS=['❤️','🔥','😂','👍','😮','😢'];
+const nuoReactionRows=new Map(),nuoReactionWrites=new Set();
+let nuoReactionGeneration=0,nuoReactionLoading=false,nuoReactionAgain=false;
+function nuoOwnReaction(id){return nuoReactionRows.get(id)?.get(MYID)||''}
+function nuoReactionCounts(rows){
+ const counts=new Map();for(const e of rows||[])if(NUO_EMOJIS.includes(e))counts.set(e,(counts.get(e)||0)+1);return counts;
+}
+function nuoReactionHTML(m){
+ if(!m||m.pending||m.deleted)return '';
+ const counts=nuoReactionCounts(nuoReactionRows.get(m.id)?.values());
+ return [...counts].map(([e,n])=>`<button type="button" class="nuo-reaction-chip" data-a="reactionchip" data-mid="${esc(m.id)}" data-e="${e}" aria-pressed="${nuoOwnReaction(m.id)===e}" aria-label="Реакция ${e}, ${n}">${e} ${n}</button>`).join('');
+}
+function nuoPaintReaction(id){
+ if(V.v!=='chat')return;
+ const m=(S.chats[V.chat]||[]).find(x=>x.id===id);
+ if(!m)return;
+ const el=document.querySelector('#msgs .m[data-mid="'+id+'"] .nuo-reaction-summary');
+ if(el)el.innerHTML=nuoReactionHTML(m);
+ const menu=document.querySelector('#msgs .rxb[data-mid="'+id+'"]');
+ if(menu)menu.querySelectorAll('[data-a="react"]').forEach(b=>b.setAttribute('aria-pressed',String(nuoOwnReaction(id)===b.dataset.e)));
+}
+function nuoReactionRow(r){
+ if(!nuoReplyId(r.message_id)||!nuoReplyId(r.user_id)||!(r.emoji===''||NUO_EMOJIS.includes(r.emoji)))return;
+ if(V.v!=='chat'||!(S.chats[V.chat]||[]).some(m=>m.id===r.message_id))return;
+ nuoReactionGeneration++;
+ const rows=nuoReactionRows.get(r.message_id)||new Map();
+ if(r.emoji)rows.set(r.user_id,r.emoji);else rows.delete(r.user_id);
+ nuoReactionRows.set(r.message_id,rows);nuoPaintReaction(r.message_id);
+}
+async function nuoLoadReactions(){
+ if(!sb||!MYID||V.v!=='chat'||!navigator.onLine||document.hidden)return;
+ if(nuoReactionLoading){nuoReactionAgain=true;return}
+ nuoReactionLoading=true;
+ const key=V.chat,user=MYID,generation=nuoReactionGeneration;
+ const ids=[...new Set((S.chats[key]||[]).filter(m=>nuoReplyId(m.id)&&!m.pending&&!m.deleted).map(m=>m.id))];
+ try{
+  const result=new Map(ids.map(id=>[id,new Map()]));
+  for(let i=0;i<ids.length;i+=30){
+   for(let offset=0;;offset+=500){
+    const rows=await q(sb.from('message_reactions').select('message_id,user_id,emoji').in('message_id',ids.slice(i,i+30)).order('message_id').order('user_id').range(offset,offset+499));
+    rows.forEach(r=>{if(NUO_EMOJIS.includes(r.emoji))result.get(r.message_id)?.set(r.user_id,r.emoji)});
+    if(rows.length<500)break;
+   }
+  }
+  if(V.v!=='chat'||V.chat!==key||MYID!==user)return;
+  if(generation!==nuoReactionGeneration){nuoReactionAgain=true;return}
+  nuoReactionRows.clear();result.forEach((rows,id)=>nuoReactionRows.set(id,rows));ids.forEach(nuoPaintReaction);
+ }catch(e){console.warn('[Nuo] reactions load',e)}
+ finally{nuoReactionLoading=false;if(nuoReactionAgain){nuoReactionAgain=false;queueMicrotask(nuoLoadReactions)}}
+}
+async function nuoToggleReaction(key,m,emoji){
+ if(!m||m.pending||m.deleted||!nuoReplyId(m.id)||!NUO_EMOJIS.includes(emoji)||nuoReactionWrites.has(m.id)||!MYID)return;
+ const id=m.id,user=MYID;
+ nuoReactionWrites.add(id);
+ try{
+  const existing=await q(sb.from('message_reactions').select('emoji').eq('message_id',id).eq('user_id',user).maybeSingle());
+  const value=existing?.emoji===emoji?'':emoji;
+  if(!existing){
+   const {error}=await sb.from('message_reactions').insert({message_id:id,user_id:user,emoji:value});
+   if(error&&error.code!=='23505')throw error;
+   if(error)await q(sb.from('message_reactions').update({emoji:value}).eq('message_id',id).eq('user_id',user).select('message_id').single());
+  }else await q(sb.from('message_reactions').update({emoji:value}).eq('message_id',id).eq('user_id',user).select('message_id').single());
+  if(MYID===user&&V.v==='chat'&&V.chat===key)nuoReactionRow({message_id:id,user_id:user,emoji:value});
+ }catch(e){fail(e,'Не удалось сохранить реакцию')}
+ finally{nuoReactionWrites.delete(id)}
+}
 function nuoOpenMessageMenu(el,toggle=false){
  if(!el?.isConnected||V.v!=='chat'||!el.dataset.mid)return;
  const key=V.chat,m=(S.chats[key]||[]).find(x=>x.id===el.dataset.mid);
@@ -1036,7 +1109,7 @@ function nuoOpenMessageMenu(el,toggle=false){
  const wasOpen=el.nextElementSibling?.classList.contains('rxb');
  document.querySelectorAll('#msgs .rxb').forEach(x=>x.remove());
  if(toggle&&wasOpen)return;
- const reactions=m.pending?'':`<div class="nuo-msg-reactions">${['❤️','🔥','😂','👍','😮','😢'].map(x=>`<button type="button" data-a="react" data-e="${x}" aria-label="Реакция ${x}" aria-pressed="${m.re===x}">${x}</button>`).join('')}</div>`;
+ const reactions=m.pending?'':`<div class="nuo-msg-reactions">${['❤️','🔥','😂','👍','😮','😢'].map(x=>`<button type="button" data-a="react" data-e="${x}" aria-label="Реакция ${x}" aria-pressed="${nuoOwnReaction(m.id)===x}">${x}</button>`).join('')}</div>`;
  const actions=[
   nuoReplyTarget(key,m.id)?nuoMessageAction('replymsg','Ответить','↩'):'',
   typeof m.t==='string'&&m.t.trim()&&!m.exp?nuoMessageAction('copymsg','Копировать текст','⧉'):'',
@@ -1109,7 +1182,7 @@ async function nuoModifyMessage(key,m,remove){
  finally{nuoMessageWrites.delete(id)}
 }
 function msgHTML(x,i){if(x.deleted===true)return `<div class="m ${x.f==='me'?'me':''}" data-i="${i}" style="opacity:.7"><em>Сообщение удалено</em><time>${clock(x.time)}</time></div>`;if(x.f==='sys')return `<div class="sys">${esc(x.t)}</div>`;const p=x.p&&findP(x.p),gc=V.chat?.startsWith('gc_')&&x.f!=='me';
- return `<div class="m ${x.f==='me'?'me':''} ${x.stk?'stk':''}" data-a="msg" data-i="${i}" data-mid="${esc(x.id||'')}">${x.fwd?`<em class="fwd">${ic('fwd',12,2.4)} Переслано</em>`:''}${gc?`<em class="mfrom" style="color:hsl(${U(x.f).h} 70% 45%)">${esc(U(x.f).name)}</em>`:''}${p?`<span class="shp" data-a="open" data-id="${p.id}">${p.noart&&!p.img&&!p.imgs?.length?'':media(p)}<span>${esc(U(p.u).name)}: ${esc((p.text||'').slice(0,60))}</span></span>`:''}${nuoReplyHTML(x)}${x.img?`<img class="mimg" src="${esc(x.img)}" alt="">`:''}${x.voice?voiceHTML(x.voice):''}${x.stk?`<span class="sk">${esc(x.stk)}</span>`:x.t?esc(x.t):''}<time>${x.edited===true?'изменено · ':''}${clock(x.time)}${x.f==='me'?`<span class="tick ${x.rd&&!x.pending?'rd':''}" title="${x.sendFailed?'Не отправлено':x.pending?'Отправляется':x.rd?'Прочитано':'Отправлено'}" aria-label="${x.sendFailed?'Не отправлено':x.pending?'Отправляется':x.rd?'Прочитано':'Отправлено'}">${x.sendFailed?'!':x.pending?'◷':x.rd?'✓✓':'✓'}</span>`:''}</time>${x.re?`<span class="mre">${esc(x.re)}</span>`:''}${x.f==='me'&&x.sendFailed?`<button type="button" class="btn ghost" data-a="retrymsg" data-i="${i}" style="font-size:12px;padding:4px 8px">Не отправлено · Повторить</button>`:''}</div>`}
+ return `<div class="m ${x.f==='me'?'me':''} ${x.stk?'stk':''}" data-a="msg" data-i="${i}" data-mid="${esc(x.id||'')}">${x.fwd?`<em class="fwd">${ic('fwd',12,2.4)} Переслано</em>`:''}${gc?`<em class="mfrom" style="color:hsl(${U(x.f).h} 70% 45%)">${esc(U(x.f).name)}</em>`:''}${p?`<span class="shp" data-a="open" data-id="${p.id}">${p.noart&&!p.img&&!p.imgs?.length?'':media(p)}<span>${esc(U(p.u).name)}: ${esc((p.text||'').slice(0,60))}</span></span>`:''}${nuoReplyHTML(x)}${x.img?`<img class="mimg" src="${esc(x.img)}" alt="">`:''}${x.voice?voiceHTML(x.voice):''}${x.stk?`<span class="sk">${esc(x.stk)}</span>`:x.t?esc(x.t):''}<time>${x.edited===true?'изменено · ':''}${clock(x.time)}${x.f==='me'?`<span class="tick ${x.rd&&!x.pending?'rd':''}" title="${x.sendFailed?'Не отправлено':x.pending?'Отправляется':x.rd?'Прочитано':'Отправлено'}" aria-label="${x.sendFailed?'Не отправлено':x.pending?'Отправляется':x.rd?'Прочитано':'Отправлено'}">${x.sendFailed?'!':x.pending?'◷':x.rd?'✓✓':'✓'}</span>`:''}</time><div class="nuo-reaction-summary">${nuoReactionHTML(x)}</div>${x.f==='me'&&x.sendFailed?`<button type="button" class="btn ghost" data-a="retrymsg" data-i="${i}" style="font-size:12px;padding:4px 8px">Не отправлено · Повторить</button>`:''}</div>`}
 const STK=['😀','😂','😍','🥹','🔥','👍','🎉','😎','🤔','😢','🙏','💯','✨','🚀','🌙','☕','🎧','❤️'];
 const HISTORY_LOADING=new Set(),HISTORY_END=new Set(),HISTORY_PAGES=new Map();
 async function olderMessages(key){
@@ -1641,7 +1714,8 @@ document.addEventListener('click',async e=>{const t=e.target.closest('[data-a]')
  case 'copymsg':{const bx=t.closest('.rxb'),m=nuoMenuMessage(bx);bx?.remove();await nuoCopyMessage(m);break}
  case 'cancelreply':nuoSetReply(V.chat,null);break;
  case 'jumpmsg':nuoJumpMessage(t.dataset.mid);break;
- case 'react':{const bx=t.closest('.rxb'),x=nuoMenuMessage(bx);bx?.remove();if(!x||x.pending)break;x.re=x.re===t.dataset.e?undefined:t.dataset.e;save();const i=(S.chats[V.chat]||[]).indexOf(x),el=document.querySelector('#msgs .m[data-i="'+i+'"]');if(el)el.outerHTML=msgHTML(x,i);hyd();break}
+ case 'react':{const bx=t.closest('.rxb'),x=nuoMenuMessage(bx),key=V.chat;bx?.remove();await nuoToggleReaction(key,x,t.dataset.e);break}
+ case 'reactionchip':{const key=V.chat,x=(S.chats[key]||[]).find(m=>m.id===t.dataset.mid);await nuoToggleReaction(key,x,t.dataset.e);break}
  case 'ownerpanel':await ownerPanel();break;
  case 'ownerverify':case 'ownerban':{if(MYID!==ownerId)break;if(!confirm('Подтвердить административное действие?'))break;const g=await sb.rpc('is_admin');if(g.error||g.data!==true)break;const res=await sb.rpc('admin_set',{uid:t.dataset.u,v:a==='ownerverify'?t.dataset.value==='true':null,b:a==='ownerban'?t.dataset.value==='true':null});if(res.error){alert(res.error.message);break}await ownerPanel();break;}
  case 'ownerdemo':if(MYID===ownerId&&Object.hasOwn(ownerDemo,t.dataset.k)){ownerDemo[t.dataset.k]+=1000;await ownerPanel()}break;
@@ -2103,12 +2177,12 @@ function nuoActivityTyping(key){
  a.channel.send({type:'broadcast',event:'nuo_typing',payload:{active:true}}).catch(()=>{});
 }
 window.NuoChatLive={
- enter(){nuoReadCurrent();nuoActivityRefresh()},
+ enter(){nuoReadCurrent();nuoActivityRefresh();nuoLoadReactions()},
  leave(){nuoActivityRefresh()},
  typing:nuoActivityTyping,
  readCurrent:nuoReadCurrent,
  watchReads:nuoReadCurrent,
- stopReads(){NuoReadDone.clear();NuoReadBusy.clear();nuoActivityRefresh()}
+ stopReads(){NuoReadDone.clear();NuoReadBusy.clear();nuoReactionRows.clear();nuoActivityRefresh()}
 };
 document.addEventListener('visibilitychange',nuoActivityRefresh);
 window.addEventListener('online',nuoActivityRefresh);
@@ -2118,6 +2192,8 @@ window.addEventListener('pageshow',nuoActivityRefresh);
 
 window.addEventListener('online',nuoReadCurrent);
 document.addEventListener('visibilitychange',nuoReadCurrent);
+document.addEventListener('visibilitychange',nuoLoadReactions);
+setInterval(nuoLoadReactions,60000);
 // Keep a single authenticated realtime channel and recover from socket failures.
 let RTCH=null,RTRETRY=null,RTATTEMPT=0;
 function realtime(){
@@ -2128,6 +2204,8 @@ function realtime(){
  const channel=sb.channel('lumora-rt')
   .on('postgres_changes',{event:'INSERT',schema:'public',table:'messages'},x=>{if(MYID===user)onMsg(x.new)})
   .on('postgres_changes',{event:'UPDATE',schema:'public',table:'messages'},x=>{if(MYID===user)nuoApplyMessageUpdate(x.new)})
+  .on('postgres_changes',{event:'INSERT',schema:'public',table:'message_reactions'},x=>{if(MYID===user)nuoReactionRow(x.new)})
+  .on('postgres_changes',{event:'UPDATE',schema:'public',table:'message_reactions'},x=>{if(MYID===user)nuoReactionRow(x.new)})
   .on('postgres_changes',{event:'INSERT',schema:'public',table:'conversation_reads'},x=>{if(MYID===user)nuoApplyRead(x.new)})
   .on('postgres_changes',{event:'UPDATE',schema:'public',table:'conversation_reads'},x=>{if(MYID===user)nuoApplyRead(x.new)})
   .on('postgres_changes',{event:'INSERT',schema:'public',table:'notifications',filter:'user_id=eq.'+user},x=>{if(MYID===user)onNotif(x.new)})
@@ -2139,7 +2217,7 @@ function realtime(){
    const recovering=RTATTEMPT>0;
    RTATTEMPT=0;
    if(RTRETRY){clearTimeout(RTRETRY);RTRETRY=null}
-   if(recovering&&typeof refresh==='function')refresh();nuoReadCurrent();
+   if(recovering&&typeof refresh==='function')refresh();nuoReadCurrent();nuoLoadReactions();
   }else if(['CHANNEL_ERROR','TIMED_OUT','CLOSED'].includes(status)){
    if(RTRETRY||!navigator.onLine||MYID!==user)return;
    const delay=Math.min(30000,1000*Math.pow(2,Math.min(RTATTEMPT++,5)));
