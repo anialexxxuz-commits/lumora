@@ -1760,13 +1760,13 @@ if(!sb){$('#boot').classList.remove('open');toast('Не удалось загр�
  $('#boot').classList.add('open');
  let restoring=false;
  async function restoreSession(){
- if(restoring||STARTED)return;restoring=true;
+ if(restoring||STARTED||document.querySelector('#authf button:disabled'))return;restoring=true;
  try{
  const {data,error}=await sb.auth.getSession();
  if(error)throw error;
  $('#boot').classList.remove('open');
  if(data.session){await start(data.session.user);return}
- authUI();
+ if(!STARTED)authUI();
  }catch(e){
  $('#boot').classList.remove('open');
  authUI('Не удалось восстановить сессию. Проверьте интернет и повторите попытку.');
@@ -1776,7 +1776,7 @@ if(!sb){$('#boot').classList.remove('open');toast('Не удалось загр�
  window.addEventListener('online',restoreSession);
  document.addEventListener('visibilitychange',()=>{if(!document.hidden){sb.auth.startAutoRefresh();if(!STARTED)restoreSession()}else sb.auth.stopAutoRefresh()});
  restoreSession();
- sb.auth.onAuthStateChange((ev,ses)=>{if((ev==='SIGNED_IN'||ev==='INITIAL_SESSION')&&ses)setTimeout(()=>start(ses.user),0);if(ev==='PASSWORD_RECOVERY')setTimeout(pwSheet,600)})}
+ sb.auth.onAuthStateChange((ev,ses)=>{if((ev==='SIGNED_IN'||ev==='INITIAL_SESSION')&&ses)setTimeout(()=>start(ses.user),0);if(ev==='SIGNED_OUT'&&STARTED)setTimeout(()=>location.reload(),0);if(ev==='PASSWORD_RECOVERY')setTimeout(pwSheet,600)})}
 }
 </script>
 </body>
