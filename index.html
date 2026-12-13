@@ -44,6 +44,7 @@ input,textarea{font:inherit;font-size:16px;color:var(--ink)}
 }
 </style>
 <style>#nav #navMeAv{display:grid;place-items:center}#nav button.on #navMeAv .av{outline:2px solid var(--pri);outline-offset:2px}#nav button[data-n]{min-width:0}</style>
+<style>#top .nuo-head-title{font:800 21px/1.2 var(--hd);margin-right:auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#top .nuo-head-title .vf{vertical-align:middle;margin-left:5px}#top[data-screen="reels"]{background:#101216;color:#fff}#top[data-screen="chat"]{display:none}#top[data-screen="chat"]+#view .chat{height:100dvh}#top[data-screen="search"]+#view .sbar{position:sticky;top:var(--top);z-index:12;background:var(--bg)}</style>
 </head>
 <body>
 <style>
@@ -852,7 +853,7 @@ function feed(){
 function sugg(){const ids=Object.keys(S.users).filter(id=>!S.following.includes(id));if(!ids.length)return'';
  return `<section class="sug"><h3>Рекомендуемые авторы</h3><div class="sugr">${ids.map(id=>{const u=U(id);return `<div class="sc">${av(id,64)}<b data-a="prof" data-u="${id}">${esc(u.name)}</b><small>${fmt(u.fol)} подписчиков</small><button class="btn" data-a="follow" data-u="${id}">Подписаться</button></div>`}).join('')}</div></section>`}
 
-function reels(){return `<button class="rnew" data-a="newreel">${ic('plus',18,2.6)} Создать</button><div class="reels" id="rl">${S.reels.map((r,i)=>{const u=U(r.u),f=S.following.includes(r.u);return `<section class="reel" data-id="${r.id}">${r.remixOf&&findP(r.remixOf)?`<div class="split"><div>${reelVis(findP(r.remixOf))}</div><div>${reelVis(r)}</div></div>`:reelVis(r)}${i===0?'<div class="rtitle">Рилсы</div>':''}<div class="media" data-a="dbl" style="position:absolute;inset:0;background:none;aspect-ratio:auto"><div class="burst">${ic('spark',120,1.2).replace('fill="none"','fill="#fff"')}</div></div>
+function reels(){return `<div class="reels" id="rl">${S.reels.map((r,i)=>{const u=U(r.u),f=S.following.includes(r.u);return `<section class="reel" data-id="${r.id}">${r.remixOf&&findP(r.remixOf)?`<div class="split"><div>${reelVis(findP(r.remixOf))}</div><div>${reelVis(r)}</div></div>`:reelVis(r)}<div class="media" data-a="dbl" style="position:absolute;inset:0;background:none;aspect-ratio:auto"><div class="burst">${ic('spark',120,1.2).replace('fill="none"','fill="#fff"')}</div></div>
  <div class="rcap"><div class="ru"><button data-a="prof" data-u="${r.u}">${av(r.u,38)}</button><span data-a="prof" data-u="${r.u}">${esc(u.handle)}${vf(r.u)}</span>${r.u!=='me'?`<button class="btn" data-a="follow" data-u="${r.u}">${f?'Вы подписаны':'Подписаться'}</button>`:''}</div><p>${r.remixOf&&findP(r.remixOf)?`<b>Ремикс · @${esc(U(findP(r.remixOf).u).handle)}</b><br>`:''}${rich(r.text)}</p><div class="rmus">${ic('music',16)} ${esc(r.music)}</div></div>
  <div class="rside"><button data-a="like" class="${r.liked?'on':''}"><span>${ic('spark',26)}</span><span>${fmt(r.likes)}</span></button><button data-a="cmt"><span>${ic('cmt',26)}</span><span>${fmt(r.comments.length)}</span></button><button data-a="rep" class="${r.reposted?'on':''}"><span>${ic('rep',26)}</span><span>${fmt(r.reposts)}</span></button><button data-a="share"><span>${ic('share',26)}</span><span>Отправить</span></button><button data-a="remix"><span>${ic('remix',26)}</span><span>Ремикс</span></button>${r.mus!=null&&!r.vid?`<button data-a="rmus"><span>${ic('music',26)}</span><span>Звук</span></button>`:''}${r.vid?`<button data-a="mute"><span>${ic('vol',26)}</span><span>Звук</span></button>`:''}</div>
  <div class="rbar"><i></i></div></section>`}).join('')}</div>`}
@@ -873,7 +874,7 @@ function userRow(id){const u=U(id),f=S.following.includes(id);return `<div class
 function gridItem(p){const h=AURA[p.aura]??14;return `<button data-a="open" data-id="${p.id}" aria-label="Открыть">${p.openAt>Date.now()||(p.excl&&p.u!=='me'&&!S.subs.includes(p.u))?`<span class="gt" style="--h:42;display:grid;gap:6px;justify-items:center">${ic('lock',28)}${p.openAt>Date.now()?'Капсула':'Для спонсоров'}</span>`:p.poll&&p.noart?`<span class="gt" style="--h:${h};display:grid;gap:6px;justify-items:center">${ic('poll',28)}${esc((p.text||'Опрос').slice(0,50))}</span>`:p.vid&&!p.img?`<span class="gt" style="--h:${h};display:grid;gap:6px;justify-items:center">${ic('reels',30)}${esc(p.text.slice(0,50))}</span>`:p.noart&&!p.img&&!p.imgs?.length?`<span class="gt" style="--h:${h}">${esc((p.text||'').slice(0,70))}</span>`:media(p)}${V.v==='profile'&&U(p.u).pinned===p.id?`<span class="gpin">${ic('pin',16,2.4)}</span>`:''}</button>`}
 
 function chats(){const ids=Object.keys(S.chats).filter(id=>(S.users[id]||S.gchats[id])&&!S.blocked.includes(id)&&(V.arch?S.archived.includes(id):!S.archived.includes(id))).sort((a,b)=>(S.pinChats.includes(b)-S.pinChats.includes(a))||(S.chats[b].at(-1)?.time||0)-(S.chats[a].at(-1)?.time||0));
- return `<div style="display:flex;align-items:center;padding-right:12px"><h2 class="ph2" style="flex:1">Сообщения</h2><button class="btn ghost" data-a="newgc">${ic('users',18)} Группа</button></div><div class="online">${S.following.filter(id=>!S.blocked.includes(id)).map(id=>`<button data-a="openchat" data-u="${id}">${av(id,56)}<span class="on-dot"></span>${esc(U(id).name.split(' ')[0])}</button>`).join('')}</div>
+ return `<div class="online">${S.following.filter(id=>!S.blocked.includes(id)).map(id=>`<button data-a="openchat" data-u="${id}">${av(id,56)}<span class="on-dot"></span>${esc(U(id).name.split(' ')[0])}</button>`).join('')}</div>
  ${S.archived.length?`<button class="row" data-a="arch"><span class="av" style="width:54px;height:54px;background:var(--soft);color:var(--ink)">${ic('archive',22)}</span><span class="tx"><b>${V.arch?'Все чаты':'Архив'}</b><small>${V.arch?'Вернуться к списку':S.archived.length+' в архиве'}</small></span></button>`:''}${ids.map(id=>{const L=S.chats[id],l=L.at(-1),un=unreadFor(id);return `<button class="row" data-a="openchat" data-u="${id}">${av(id,54)}<span class="tx"><b>${S.pinChats.includes(id)?`<span class="lock" style="margin:0 4px 0 0">${ic('pin',13,2.4)}</span>`:''}${esc(U(id).name)}${vf(id)}${id.startsWith('gc_')?` <small style="display:inline;color:var(--mute)">· ${S.gchats[id].members.length+1} участн.</small>`:''}</b><small style="${un?'color:var(--ink);font-weight:700':''}">${l?(l.f==='me'?'Вы: ':'')+esc(prev(l)):'Начните диалог'}</small></span><span class="ctime">${l?ago(l.time):''}${un?`<span class="unread">${un}</span>`:''}</span></button>`}).join('')}
  <div class="sec" style="padding-top:18px"><h3>Новый чат</h3>${Object.keys(S.users).filter(id=>!S.chats[id]&&!S.blocked.includes(id)).map(id=>`<button class="row" data-a="openchat" data-u="${id}">${av(id,46)}<span class="tx"><b>${esc(U(id).name)}${vf(id)}</b><small>@${esc(U(id).handle)}</small></span>${ic('chat',20)}</button>`).join('')}</div>`}
 const prev=l=>l.p?'Пост':l.img?'Фото':l.voice?'Голосовое сообщение':l.stk?l.stk:l.t||'';
@@ -1025,10 +1026,31 @@ document.addEventListener('visibilitychange',()=>{
 /* ---------- render ---------- */
 let SERVER_UNREAD={};
 function unreadFor(key){if(V.v==='chat'&&V.chat===key)return 0;const local=(S.chats[key]||[]).filter(m=>m.u).length;return Math.min(SERVER_UNREAD[CONV[key]]??local,local)}
-function badges(){const nn=S.notifs.filter(n=>n.n).length+S.reqs.length;$('#nb').textContent=nn||'';$('#nb').dataset.n=nn;
- const c=Object.keys(S.chats).reduce((a,key)=>a+unreadFor(key),0);$('#cb').textContent=c||'';$('#cb').dataset.n=c;$('#meAv').innerHTML=av('me',32);$('#navMeAv').innerHTML=av('me',26)}
+function dynamicHeader(){
+ const top=$('#top'),v=V.v;
+ if(top.dataset.screen!==v||top.dataset.profile!==String(V.prof)||!top.querySelector('[data-header-ready]')){
+  top.dataset.screen=v;top.dataset.profile=String(V.prof);
+  const btn=(action,label,icon,extra='')=>`<button class="tb" data-a="${action}" aria-label="${label}" ${extra}>${ic(icon,24)}</button>`;
+  const title=t=>`<strong class="nuo-head-title">${t}</strong>`;
+  const bell=`<button class="tb" data-a="go" data-v="notifs" aria-label="Уведомления">${ic('bell',24)}<span class="badge" id="nb"></span></button>`;
+  const compose=btn('compose','Создать публикацию','plus');
+  const brand=TOPH.slice(TOPH.indexOf('<div class="brand"'),TOPH.indexOf('</div>')+6);
+  let h=brand+compose+bell;
+  if(v==='search')h=title('Поиск')+bell;
+  if(v==='reels')h=title('Рилсы')+btn('newreel','Создать рилс','plus');
+  if(v==='chats')h=title('Сообщения')+btn('newgc','Новая группа','users');
+  if(v==='profile')h=title('<span id="nuoHeadName"></span>')+(V.prof==='me'?compose+btn('go','Настройки','gear','data-v="settings"'):btn('go','Лента','home','data-v="feed"'));
+  if(!['feed','search','reels','chats','profile','chat'].includes(v))h=btn('go','Назад','back','data-v="feed"')+title(({notifs:'Уведомления',settings:'Настройки',stats:'Статистика',map:'Карта',group:'Созвездие'})[v]||'Nuo');
+  top.innerHTML=h+'<span data-header-ready hidden></span>';
+ }
+ if(v==='profile'){
+  const n=$('#nuoHeadName'),u=U(V.prof);if(n)n.innerHTML=esc(u.handle||u.name||'Профиль')+vf(V.prof);
+ }
+}
+function badges(){const nn=S.notifs.filter(n=>n.n).length+S.reqs.length;const nb=$('#nb');if(nb){nb.textContent=nn||'';nb.dataset.n=nn;}
+ const c=Object.keys(S.chats).reduce((a,key)=>a+unreadFor(key),0);$('#cb').textContent=c||'';$('#cb').dataset.n=c;if($('#meAv'))$('#meAv').innerHTML=av('me',32);$('#navMeAv').innerHTML=av('me',26)}
 function render(keep){const v=V.v,el=$('#view');if(!$('#av').classList.contains('open'))stopMus();
- el.className=['reels','chat'].includes(v)?'full':'';
+ dynamicHeader();el.className=['reels','chat'].includes(v)?'full':'';
  RIO?.disconnect();
  el.innerHTML={feed,reels,search,chats,chat,profile,notifs,group,settings,stats,map:mapv}[v]();
  el.style.zoom=S.settings.big&&!['reels','chat'].includes(v)?1.08:'';
