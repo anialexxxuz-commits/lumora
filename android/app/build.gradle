@@ -6,7 +6,7 @@ if (file('google-services.json').exists()) {
     apply plugin: 'com.google.gms.google-services'
     android.sourceSets.main.java.srcDir 'src/fcm/java'
     android.defaultConfig.manifestPlaceholders = [nuoFcmEnabled: 'true']
-    dependencies { implementation 'com.google.firebase:firebase-messaging:24.1.2' }
+    dependencies { implementation 'com.google.firebase:firebase-messaging:24.1.2'; implementation 'androidx.webkit:webkit:1.12.1' }
 } else {
     android.sourceSets.main.java.srcDir 'src/noFcm/java'
     android.defaultConfig.manifestPlaceholders = [nuoFcmEnabled: 'false']
