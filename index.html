@@ -1589,6 +1589,8 @@ async function loadAll(){
  const fol={},ing={};fo.forEach(f=>{if(f.status==='accepted'){fol[f.following]=(fol[f.following]||0)+1;ing[f.follower]=(ing[f.follower]||0)+1}});
  const mp=x=>({id:cid(x.id),name:x.name||x.handle,handle:x.handle,bio:x.bio||'',h:x.hue,img:x.avatar_url||'',verified:x.verified,priv:x.private,fol:fol[x.id]||0,ing:ing[x.id]||0,biz:x.extra?.biz,pinned:x.extra?.pinned,hl:x.extra?.hl||[],shop:x.extra?.shop||[]});
  const users={};let me=null;pr.forEach(x=>{if(x.id===MYID)me=mp(x);else users[x.id]=mp(x)});
+ // The public profile list is paginated; always retrieve the signed-in profile directly.
+ if(!me&&MYID){try{const own=await q(sb.from('profiles').select('*').eq('id',MYID).maybeSingle());if(own)me=mp(own)}catch(e){console.warn('Own profile lookup failed',e)}}
  S.me=me||{...S.me,id:'me'};S.users=users;S.settings.priv=!!S.me.priv;
  S.following=fo.filter(f=>f.follower===MYID).map(f=>f.following);
  S.reqs=fo.filter(f=>f.following===MYID&&f.status==='pending').map(f=>({u:f.follower,time:Date.parse(f.created_at)}));
@@ -1715,7 +1717,7 @@ function pwSheet(){openSh(`<h4>Новый пароль</h4><form class="cin" id=
 let STARTED=0;
 async function start(user){if(STARTED)return;STARTED=1;MYID=user.id;EMAIL=user.email||'';let L=null;try{L=JSON.parse(localStorage.getItem('lumora.local.'+MYID))}catch(e){}Object.assign(S,emptyLocal(),L||{});S.settings={...SET0,...(L?.settings||{})};
  $('#boot').classList.add('open');try{await loadAll()}catch(e){fail(e,'Не удалось загрузить данные')}$('#boot').classList.remove('open');$('#auth').classList.remove('open');$('#auth').innerHTML='';
- applySet();Object.assign(V,{v:'feed',tab:S.following.length?'fol':'for'});render();if(S.lang!=='ru')tr(document.body);realtime();window.NuoChatLive?.watchReads();if(!S.onb)onboarding()}
+ applySet();Object.assign(V,{v:'feed',tab:S.following.length?'fol':'for',prof:'me'});render();if(S.lang!=='ru')tr(document.body);realtime();window.NuoChatLive?.watchReads();if(!S.onb)onboarding()}
 applySet();render();
 sb=window.supabase?.createClient(SBURL,SBKEY);
 if(!sb){$('#boot').classList.remove('open');toast('Не удалось загрузить Nuo. Проверьте интернет и обновите страницу.')}else{
