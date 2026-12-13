@@ -11,7 +11,7 @@ public class MainActivity extends Activity {
  @Override public void onPermissionRequest(PermissionRequest r){runOnUiThread(()->requestWebMedia(r));}
  @Override public void onPermissionRequestCanceled(PermissionRequest r){runOnUiThread(()->{if(mediaRequest==r)mediaRequest=null;});}
  @Override public boolean onShowFileChooser(WebView v,ValueCallback<Uri[]> cb,FileChooserParams p){if(chooser!=null)chooser.onReceiveValue(null);chooser=cb;try{startActivityForResult(p.createIntent(),42);return true;}catch(Exception e){chooser=null;cb.onReceiveValue(null);return true;}}});
- web.loadUrl(getIntent().getBooleanExtra("nuo_incoming",false)?HOME+"?incoming=1":HOME);}
+ NuoPushBridge.install(this,web);web.loadUrl(getIntent().getBooleanExtra("nuo_incoming",false)?HOME+"?incoming=1":HOME);}
  @Override protected void onNewIntent(Intent intent){super.onNewIntent(intent);setIntent(intent);if(web==null)return;if(intent.getBooleanExtra("nuo_incoming",false)){Uri current=Uri.parse(web.getUrl()==null?"":web.getUrl());if(trustedOrigin(current)){web.evaluateJavascript("if(typeof nuoPollCalls==='function')nuoPollCalls()",null);}else web.loadUrl(HOME+"?incoming=1");}}
 
  private void tryBackup(WebView v,Uri failed){if(!backupUsed&&trustedOrigin(failed)&&Uri.parse(HOME).getHost().equals(failed.getHost())&&("/".equals(failed.getPath())||"/index.html".equals(failed.getPath())||failed.getPath()==null||failed.getPath().isEmpty())){backupUsed=true;v.loadUrl(BACKUP);}}
@@ -35,7 +35,7 @@ public class MainActivity extends Activity {
   if(granted.isEmpty())r.deny();else r.grant(granted.toArray(new String[0]));
  }
  @Override public void onRequestPermissionsResult(int requestCode,String[] permissions,int[] grantResults){
-  super.onRequestPermissionsResult(requestCode,permissions,grantResults);if(requestCode==MEDIA_PERMISSIONS){mediaPermissionPending=false;finishWebMedia();}
+  super.onRequestPermissionsResult(requestCode,permissions,grantResults);NuoPushBridge.permissionResult(requestCode);if(requestCode==MEDIA_PERMISSIONS){mediaPermissionPending=false;finishWebMedia();}
  }
  @Override protected void onDestroy(){if(mediaRequest!=null){mediaRequest.deny();mediaRequest=null;}super.onDestroy();}
  @Override protected void onActivityResult(int r,int c,Intent d){super.onActivityResult(r,c,d);if(r==42&&chooser!=null){chooser.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(c,d));chooser=null;}}
