@@ -1033,7 +1033,7 @@ function render(keep){const v=V.v,el=$('#view');if(!$('#av').classList.contains(
  badges();
  document.querySelectorAll('#nav [data-n]').forEach(b=>b.classList.toggle('on',b.dataset.n===({chat:'chats',group:'feed',stats:'',settings:'',map:'search'}[v]??v)));
  $('#nav').style.display=v==='chat'?'none':'';
- if(!keep)window.scrollTo(0,0);
+ if(!keep){window.scrollTo({top:0,left:0,behavior:'instant'});el.scrollTop=0;document.documentElement.scrollTop=0;document.body.scrollTop=0;}
  if(v==='chat'){queueMicrotask(()=>window.NuoChatLive?.enter());const ms=$('#msgs');ms.scrollTop=ms.scrollHeight;const ci=$('#ci');ci.oninput=()=>{const e=!ci.value.trim();$('#csend').hidden=e;$('#cf [data-a=rec]').hidden=!e};$('#cimg').onchange=e=>readImg(e.target.files[0],u=>pushMsg({img:u}));$('#csi').oninput=e=>{const q=e.target.value.toLowerCase();document.querySelectorAll('#msgs .m').forEach(x=>x.hidden=!!q&&!x.textContent.toLowerCase().includes(q))}}
  hyd();if(v==='map'){const w=$('.mapw');if(w)w.scrollLeft=w.scrollWidth*.68-w.clientWidth/2}
  if(v==='search'){const i=$('#sq');i.oninput=()=>{V.q=i.value;$('#sres').innerHTML=sres()}}}
@@ -1095,7 +1095,7 @@ function go(v,o={}){const previous=V.v;Object.assign(V,{v},o);closeSh();render()
   if(g.view==='feed'&&g.y<innerHeight*.42){
    const tabs=['for','fol','grp'],index=tabs.indexOf(g.tab),next=tabs[index+(dx<0?1:-1)];
    if(next){
-    V.tab=next;render(1);
+    V.tab=next;render();
     NuoMotion.play($('#view'),[{opacity:.78,transform:`translate3d(${dx<0?18:-18}px,0,0)`},{opacity:1,transform:'translate3d(0,0,0)'}],{duration:220});
     return;
    }
