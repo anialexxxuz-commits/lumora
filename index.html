@@ -1057,6 +1057,37 @@ const NuoMotion={
 };
 function go(v,o={}){const previous=V.v;Object.assign(V,{v},o);closeSh();render();if(previous!==v){NuoMotion.screen($('#view'));if(v==='profile'||v==='chat'||v==='chats')NuoMotion.verify($('#view'))}if(v==='chat')window.NuoChatLive?.readCurrent()}
 
+/* Touch navigation: horizontal feed tabs and chat back gesture.
+   Passive listeners preserve native vertical scrolling and Android performance. */
+(function(){
+ let start=null;
+ const excluded='input,textarea,select,[contenteditable],.auras,.tabs,.reels,.rbar,.grid,.media,.carousel,.swiper,[data-swipe-lock],#sh,#av,#ob,#call';
+ document.addEventListener('touchstart',e=>{
+  start=null;
+  if(e.touches.length!==1||!e.target.closest('#view'))return;
+  if(document.querySelector('#sh.open,#av.open,#ob.open,#call.open'))return;
+  if(e.target.closest(excluded))return;
+  const t=e.touches[0];
+  start={x:t.clientX,y:t.clientY,time:performance.now(),view:V.v,tab:V.tab};
+ },{passive:true});
+ document.addEventListener('touchend',e=>{
+  if(!start||e.changedTouches.length!==1)return;
+  const a=start;start=null;
+  if(V.v!==a.view||performance.now()-a.time>650)return;
+  const t=e.changedTouches[0],dx=t.clientX-a.x,dy=t.clientY-a.y;
+  if(Math.abs(dx)<75||Math.abs(dx)<Math.abs(dy)*1.7)return;
+  if(a.view==='feed'){
+   const tabs=['for','fol','grp'],i=tabs.indexOf(a.tab),next=tabs[i+(dx<0?1:-1)];
+   if(!next)return;
+   V.tab=next;render(1);
+   NuoMotion.play($('#view'),[{opacity:.7,transform:`translate3d(${dx<0?12:-12}px,0,0)`},{opacity:1,transform:'translate3d(0,0,0)'}],{duration:190});
+  }else if(a.view==='chat'&&dx>90&&a.x<65){
+   go('chats');
+  }
+ },{passive:true});
+ document.addEventListener('touchcancel',()=>{start=null},{passive:true});
+})();
+
 /* ---------- sheet ---------- */
 function openSh(h){$('#shc').innerHTML=h;$('#sh').classList.add('open');document.body.style.overflow='hidden'}
 function closeSh(){if(MO){MO.st?.getTracks().forEach(x=>x.stop());MO=null}if(REC){clearInterval(REC.iv);const st=REC.stream;REC=null;st?.getTracks().forEach(x=>x.stop())}$('#sh').classList.remove('open');document.body.style.overflow=''}
