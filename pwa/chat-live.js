@@ -1,7 +1,7 @@
 // Private per-conversation presence, typing and persisted read receipts.
 (function(){
  'use strict';
- let channel=null,conv=null,lastTyping=0,typingTimer=null,epoch=0,connecting=false,readsChannel=null,readsUser=null,readsRetry=null,readsAttempts=0;
+ let channel=null,conv=null,lastTyping=0,typingTimer=null,epoch=0,connecting=false,readsChannel=null,readsUser=null,readsRetry=null,readsAttempts=0,unreadTimer=null,unreadSeq=0;
  const $=s=>document.querySelector(s);
  const ready=()=>typeof MYID!=='undefined'&&MYID&&typeof sb!=='undefined'&&sb;
  const uuid=s=>/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(s||'');
@@ -20,16 +20,20 @@
  }
  async function refreshUnreadCounts(){
   if(!ready()||typeof SERVER_UNREAD==='undefined')return;
-  const user=MYID;
+  const user=MYID,seq=++unreadSeq;
   try{
    const {data,error}=await sb.rpc('my_conversation_unread_counts');
-   if(error||MYID!==user||!data)return;
+   if(error||MYID!==user||seq!==unreadSeq||!data)return;
    const counts=Object.fromEntries(data.map(row=>[row.conv_id,Number(row.unread_count)||0]));
    if(typeof V!=='undefined'&&V.v==='chat'&&CONV[V.chat])counts[CONV[V.chat]]=0;
    SERVER_UNREAD=counts;
    if(typeof badges==='function')badges();
    if(typeof V!=='undefined'&&V.v==='chats'&&typeof render==='function')render(1);
   }catch(e){console.warn('[Nuo] unread sync',e)}
+ }
+ function scheduleUnreadRefresh(){
+  if(unreadTimer)clearTimeout(unreadTimer);
+  unreadTimer=setTimeout(()=>{unreadTimer=null;refreshUnreadCounts()},250);
  }
  function syncReadEvent(row){
   if(!ready()||!row||!row.conv_id)return;
@@ -42,7 +46,7 @@
    L.forEach(m=>{if(m.f!=='me'&&m.f!=='sys'&&m.time<=at&&m.u){delete m.u;changed=true}});
    S.lastRead[key]=Math.max(S.lastRead[key]||0,at);
    if(changed)save();
-   refreshUnreadCounts();
+   scheduleUnreadRefresh();
   }else{
    let changed=false;
    L.forEach(m=>{if(m.f==='me'&&m.time<=at&&!m.rd){m.rd=1;changed=true}});
@@ -50,6 +54,8 @@
   }
  }
  function stopReads(){
+  if(unreadTimer){clearTimeout(unreadTimer);unreadTimer=null}
+  unreadSeq++;
   if(readsRetry){clearTimeout(readsRetry);readsRetry=null}
   if(readsChannel){const old=readsChannel;readsChannel=null;if(sb)sb.removeChannel(old).catch(()=>{})}
   readsUser=null;readsAttempts=0;
