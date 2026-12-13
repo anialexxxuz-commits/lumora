@@ -866,12 +866,12 @@ async function olderMessages(key){
   const rows=await q(sb.from('messages').select('*').eq('conv_id',id).lt('created_at',new Date(oldest).toISOString()).order('created_at',{ascending:false}).limit(50));
   if(rows.length<50)HISTORY_END.add(key);
   const seen=new Set(L.filter(m=>m.id).map(m=>m.id));
-  const previousHeight=document.querySelector('#msgs')?.scrollHeight||0;
+  const before=document.querySelector('#msgs'),previousHeight=before?.scrollHeight||0,previousTop=before?.scrollTop||0;
   if(rows.length){const cache=HISTORY_PAGES.get(key)||new Map();rows.forEach(row=>cache.set(row.id,row));HISTORY_PAGES.set(key,cache)}
   rows.forEach(row=>{if(!seen.has(row.id)){L.unshift(mapMsg(row,key));seen.add(row.id)}});
   L.sort((a,b)=>(a.time||0)-(b.time||0));
   save();
-  if(V.v==='chat'&&V.chat===key){render(1);const el=document.querySelector('#msgs');if(el)el.scrollTop=Math.max(0,el.scrollHeight-previousHeight)}
+  if(V.v==='chat'&&V.chat===key){render(1);const el=document.querySelector('#msgs');if(el)el.scrollTop=Math.max(0,previousTop+el.scrollHeight-previousHeight)}
  }catch(e){fail(e,'Не удалось загрузить историю')}
  finally{HISTORY_LOADING.delete(key);if(V.v==='chat'&&V.chat===key){const btn=document.querySelector('#oldermsgs');if(btn){btn.disabled=false;btn.textContent='Загрузить ранние сообщения'}}}
 }
