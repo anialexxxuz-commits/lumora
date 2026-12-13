@@ -1464,7 +1464,7 @@ async function loadAll(){
  Object.entries(S.chats).forEach(([key,old])=>{
   if(!chats[key]){if(!old?.some(x=>x.f!=='sys'))chats[key]=old;return}
   const current=chats[key];
-  const history=typeof HISTORY_PAGES!=='undefined'?HISTORY_PAGES.get(key):null;
+  const history=HISTORY_PAGES.get(key);
   if(history){const ids=new Set(current.filter(m=>m.id).map(m=>m.id));history.forEach(row=>{if(!ids.has(row.id)){current.push(mapMsg(row,key));ids.add(row.id)}})}
   old.forEach(m=>{if(m.f==='me'&&(m.pending||!m.id)&&!current.some(x=>(m.id&&x.id===m.id)||x.f==='me'&&x.time===m.time))current.push(m)});
   current.sort((a,b)=>(a.time||0)-(b.time||0));
