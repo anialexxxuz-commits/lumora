@@ -1073,7 +1073,7 @@ document.addEventListener('click',async e=>{const t=e.target.closest('[data-a]')
  case 'sendp':if(t.classList.contains('sent'))break;sendMsg(t.dataset.u,{p:pid,t:''});t.classList.add('sent');t.querySelector('span:last-child').textContent='Отправлено';break;
  case 'follow':{const id=t.dataset.u,i=S.following.indexOf(id);if(i>=0){S.following.splice(i,1);API.follow(id,0)}else{S.following.push(id);API.follow(id,1);toast(U(id).priv?'Запрос на подписку отправлен':`Вы подписались на ${U(id).name}`)}save();if($('#ob').classList.contains('open')){render(1);drawOB();break}closeSh();render(1);break}
  case 'tag':V.q='#'+t.dataset.t;go('search');break;
- case 'open':if(!S.posts.includes(p)){go('reels');setTimeout(()=>document.querySelector(`.reel[data-id="${p.id}"]`)?.scrollIntoView(),60);break}openSh(`<div class="sbody">${postHTML(p)}</div>`);break;
+ case 'open':showPost(p);break;
  case 'openchat':S.chats[t.dataset.u]=S.chats[t.dataset.u]||[];closeAura2();go('chat',{chat:t.dataset.u});break;
  case 'compose':compose();break;
  case 'caura':draft.aura=t.dataset.t;document.querySelectorAll('[data-a=caura]').forEach(c=>c.classList.toggle('on',c===t));break;
@@ -1496,10 +1496,33 @@ document.addEventListener('submit',async e=>{const f=e.target;if(f.id==='pwf'){e
    if(!data.session){AU.mode='in';authUI('Мы отправили письмо на '+em+'. Откройте ссылку в нём, затем войдите.');return}}
   else{const {error}=await sb.auth.signInWithPassword({email:em,password:pw});if(error){authUI(trErr(error.message));return}}}catch(err){authUI('Нет связи с сервером. Проверьте интернет.')}});
 function pwSheet(){openSh(`<h4>Новый пароль</h4><form class="cin" id="pwf" style="border:0;background:none"><input id="pwi" type="password" minlength="6" required placeholder="Минимум 6 символов" autocomplete="new-password"><button class="btn" aria-label="Сохранить">${ic('check',22,2.6)}</button></form>`)}
+const validPostId = id => typeof id==='string'&&/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(id);
+function showPost(p){
+ if(!p)return;
+ if(!S.posts.includes(p)){go('reels');setTimeout(()=>document.querySelector(`.reel[data-id="${p.id}"]`)?.scrollIntoView(),60);return}
+ openSh(`<div class="sbody">${postHTML(p)}</div>`);
+}
+async function openPostFromLink(){
+ const id=new URLSearchParams(location.search).get('p');
+ if(!validPostId(id))return;
+ if(S.hiddenPosts.includes(id)){toast('Публикация недоступна');return}
+ let p=findP(id);
+ try{
+  if(!p){
+   const record=await q(sb.from('posts').select('*').eq('id',id).maybeSingle());
+   if(record&&(record.author===MYID||S.users[record.author])){
+    const candidate=mapPost(record);
+    if(vis(candidate)){p=candidate;(record.kind==='reel'?S.reels:S.posts).unshift(p)}
+   }
+  }
+ }catch(e){fail(e,'Не удалось открыть публикацию');return}
+ if(!p||!vis(p)){toast('Публикация недоступна');return}
+ showPost(p);
+}
 let STARTED=0;
 async function start(user){if(STARTED)return;STARTED=1;MYID=user.id;EMAIL=user.email||'';let L=null;try{L=JSON.parse(localStorage.getItem('lumora.local.'+MYID))}catch(e){}Object.assign(S,emptyLocal(),L||{});S.settings={...SET0,...(L?.settings||{})};
  $('#boot').classList.add('open');try{await loadAll()}catch(e){fail(e,'Не удалось загрузить данные')}$('#boot').classList.remove('open');$('#auth').classList.remove('open');$('#auth').innerHTML='';
- applySet();Object.assign(V,{v:'feed',tab:S.following.length?'fol':'for'});render();if(S.lang!=='ru')tr(document.body);realtime();if(!S.onb)onboarding()}
+ applySet();Object.assign(V,{v:'feed',tab:S.following.length?'fol':'for'});render();if(S.lang!=='ru')tr(document.body);realtime();if(!S.onb)onboarding();void openPostFromLink()}
 applySet();render();
 sb=window.supabase?.createClient(SBURL,SBKEY);
 if(!sb){$('#boot').classList.remove('open');toast('Не удалось загрузить Nuo. Проверьте интернет и обновите страницу.')}else{

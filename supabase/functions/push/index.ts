@@ -1,5 +1,6 @@
 // Lumora push sender: called by database triggers on new notifications and messages.
 import webpush from "npm:web-push@3.6.7";
+import { postUrl } from "./post-url.mjs";
 import { createClient } from "npm:@supabase/supabase-js@2";
 
 const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
@@ -38,7 +39,7 @@ Deno.serve(async (req) => {
     if (req.headers.get("x-hook-secret") !== c.hook_secret) return json({ error: "forbidden" }, 403);
 
     const r = body.record || {};
-    let targets: string[] = [], actor: string | null = null, pref = "", text = "", tag = "", title = "Nuo";
+    let targets: string[] = [], actor: string | null = null, pref = "", text = "", tag = "", title = "Nuo", url = "/";
     if (body.table === "notifications") {
       if (!r.user_id || (r.actor && r.actor === r.user_id && r.kind !== "sys")) return json({ sent: 0 });
       targets = [r.user_id];
@@ -46,6 +47,7 @@ Deno.serve(async (req) => {
       if (k) { actor = r.actor; pref = k[0]; text = k[1] + (r.kind === "cmt" ? String(r.text || "") : ""); }
       else text = String(r.text || "Новое уведомление");
       tag = "n-" + r.id;
+      url = postUrl(r.post_id);
     } else if (body.table === "messages") {
       const { data: m } = await sb.from("conversation_members").select("user_id").eq("conv_id", r.conv_id);
       targets = (m || []).map((x: any) => x.user_id).filter((u: string) => u !== r.sender);
@@ -66,7 +68,7 @@ Deno.serve(async (req) => {
     await Promise.all((subs || []).map(async (s: any) => {
       if (pref && s.prefs && s.prefs[pref] === false) return;
       try {
-        await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, JSON.stringify({ title, body: text, tag, url: "/" }), { TTL: 86400 });
+        await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, JSON.stringify({ title, body: text, tag, url }), { TTL: 86400 });
         sent++;
       } catch (e: any) {
         if (e?.statusCode === 404 || e?.statusCode === 410) await sb.from("push_subs").delete().eq("endpoint", s.endpoint);

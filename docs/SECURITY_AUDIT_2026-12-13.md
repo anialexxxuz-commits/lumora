@@ -38,3 +38,6 @@ python3 -m http.server 4173 --bind 127.0.0.1 --directory dist
 ```
 
 Open `http://127.0.0.1:4173` with a clean browser profile to avoid an old service worker. Confirm browser requests point to loopback before running write scenarios. A missing, partial or nonlocal configuration aborts the build when local mode is requested. The usual build remains unchanged and must not be used for tests that write. Run `node --test tests/*.test.mjs` for network-free checks.
+
+### Post notification links
+Post notifications include a `/?p=<uuid>` target. After sign-in, the web app opens the corresponding post or shows that the publication is unavailable. For a post outside the initial feed it uses the normal read API under the current account. Applying the Edge Function change in a release is separate from deploying the web app.
