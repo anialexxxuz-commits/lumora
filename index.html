@@ -153,6 +153,14 @@ input,textarea{font:inherit;font-size:16px;color:var(--ink)}
 #msgs .me .nuo-reaction-chip{background:rgb(255 255 255/.2)}
 #msgs .nuo-reaction-chip[aria-pressed=true],#msgs .nuo-msg-reactions button[aria-pressed=true]{outline:2px solid currentColor;outline-offset:-2px}
 </style>
+<style>
+#msgs .m.nuo-reply-drag{transition:none!important;transform:translateX(var(--nuo-swipe-x,0px));z-index:1}
+#msgs .m.nuo-reply-drag::before{content:'↩';position:absolute;left:-38px;top:50%;transform:translateY(-50%);width:30px;height:30px;display:grid;place-items:center;border-radius:50%;background:var(--soft);color:var(--pri);font-size:21px;opacity:var(--nuo-swipe-alpha,0)}
+#msgs .m.nuo-reply-ready::before{background:var(--pri);color:#fff}
+#msgs .m.nuo-reply-return{transition:transform .18s ease-out!important}
+#msgs .voice .wave i.nuo-played,.voice .wave i.nuo-played{opacity:1}
+@media(prefers-reduced-motion:reduce){#msgs .m.nuo-reply-return{transition:none!important}}
+</style>
 </head>
 <body>
 <style>
@@ -996,7 +1004,7 @@ function chats(){
 }
 const prev=l=>l.p?'Пост':l.img?'Фото':l.voice?'Голосовое сообщение':l.stk?l.stk:l.t||'';
 const fdur=x=>Math.floor(x/60)+':'+String(Math.floor(x%60)).padStart(2,'0');
-const voiceHTML=v=>`<span class="voice"><button data-a="vplay" aria-label="Слушать">${ic('play',16,2.4)}</button><span class="wave">${Array.from({length:22},(_,i)=>`<i style="height:${4+((v.k.charCodeAt(i%v.k.length)*7+i*13)%16)}px"></i>`).join('')}</span><span>${fdur(v.dur||0)}</span><audio data-blob="${esc(v.k)}" preload="metadata"></audio></span>`;
+const voiceHTML=v=>`<span class="voice"><button data-a="vplay" aria-label="Слушать">${ic('play',16,2.4)}</button><span class="wave">${Array.from({length:22},(_,i)=>`<i style="height:${4+((v.k.charCodeAt(i%v.k.length)*7+i*13)%16)}px"></i>`).join('')}</span><span class="nuo-voice-time">${fdur(v.dur||0)}</span><audio data-blob="${esc(v.k)}" preload="metadata"></audio></span>`;
 const nuoReplyId=id=>typeof id==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
 function nuoReplyTarget(key,id){
  if(!nuoReplyId(id))return null;
@@ -1147,6 +1155,44 @@ document.addEventListener('click',e=>{
  if(nuoHeld&&Date.now()<nuoHeld.until&&el===nuoHeld.el&&!e.target.closest('button,a')){nuoHeld=null;e.preventDefault();e.stopImmediatePropagation();return}
  if(!el&&!e.target.closest('#msgs .rxb'))document.querySelectorAll('#msgs .rxb').forEach(x=>x.remove());
 },{capture:true});
+// Message swipe starts away from the OS back-gesture edge and never captures media controls.
+function nuoSwipeAxis(dx,dy){
+ if(dx>12&&dx>Math.abs(dy)*1.5)return 'reply';
+ if(dx<-12||Math.abs(dy)>12&&Math.abs(dy)>=Math.abs(dx)*.8)return 'cancel';
+ return null;
+}
+let nuoReplySwipe=null;
+function nuoFinishSwipe(commit=false){
+ const g=nuoReplySwipe;nuoReplySwipe=null;if(!g)return;
+ const el=g.el;el.classList.remove('nuo-reply-drag','nuo-reply-ready');
+ el.classList.add('nuo-reply-return');el.style.removeProperty('--nuo-swipe-x');el.style.removeProperty('--nuo-swipe-alpha');
+ setTimeout(()=>el.classList.remove('nuo-reply-return'),200);
+ if(!commit||!g.active)return;
+ nuoHeld={el,until:Date.now()+650};nuoCancelHold();
+ if(V.v!=='chat'||V.chat!==g.key||!el.isConnected||!nuoReplyTarget(g.key,g.mid)||g.dx<64)return;
+ document.querySelectorAll('#msgs .rxb').forEach(x=>x.remove());
+ nuoSetReply(g.key,g.mid);
+ document.querySelector('#ci')?.focus({preventScroll:true});
+}
+document.addEventListener('pointerdown',e=>{
+ nuoFinishSwipe();
+ if(V.v!=='chat'||e.pointerType!=='touch'||e.isPrimary===false||e.clientX<=24||e.target.closest('button,a,input,textarea,audio,video,[data-a]:not([data-a="msg"])'))return;
+ const el=e.target.closest('#msgs .m[data-a="msg"]');
+ if(!el||!nuoReplyTarget(V.chat,el.dataset.mid))return;
+ nuoReplySwipe={el,key:V.chat,mid:el.dataset.mid,pid:e.pointerId,x:e.clientX,y:e.clientY,dx:0,active:false};
+},{passive:true});
+document.addEventListener('pointermove',e=>{
+ const g=nuoReplySwipe;if(!g||e.pointerId!==g.pid)return;
+ if(!g.el.isConnected||V.v!=='chat'||V.chat!==g.key||nuoHeld&&nuoHeld.el===g.el){nuoFinishSwipe();return}
+ const dx=e.clientX-g.x,dy=e.clientY-g.y;
+ if(!g.active){const axis=nuoSwipeAxis(dx,dy);if(axis==='cancel'){nuoFinishSwipe();return}if(axis!=='reply')return;g.active=true;nuoCancelHold()}
+ g.dx=Math.max(0,dx);const d=Math.min(g.dx,86);
+ g.el.classList.add('nuo-reply-drag');g.el.classList.toggle('nuo-reply-ready',g.dx>=64);g.el.style.setProperty('--nuo-swipe-x',d+'px');g.el.style.setProperty('--nuo-swipe-alpha',String(Math.min(d/38,1)));
+},{passive:true});
+document.addEventListener('pointerup',e=>{if(nuoReplySwipe?.pid===e.pointerId)nuoFinishSwipe(true)},{passive:true});
+document.addEventListener('pointercancel',()=>nuoFinishSwipe(),{passive:true});
+document.addEventListener('scroll',()=>nuoFinishSwipe(),{capture:true,passive:true});
+window.addEventListener('blur',()=>nuoFinishSwipe());
 function nuoCanModify(m){return !!(m&&m.f==='me'&&nuoReplyId(m.id)&&!m.pending&&!m.deleted&&(!m.exp||m.exp>Date.now()))}
 function nuoCanEdit(m){return nuoCanModify(m)&&typeof m.t==='string'&&!!m.t.trim()&&!m.img&&!m.voice&&!m.stk&&!m.p&&!m.fwd}
 const nuoMessageWrites=new Set();
@@ -1451,7 +1497,7 @@ function go(v,o={}){const previous=V.v,{swipe,...state}=o;Object.assign(V,{v},st
   for(let p=target;p&&p.id!=='view';p=p.parentElement){
    if(p.scrollWidth>p.clientWidth+8&&/auto|scroll/.test(getComputedStyle(p).overflowX))return;
   }
-  const t=e.touches[0];if(V.v==='chat'&&t.clientX>85)return;
+  const t=e.touches[0];if(V.v==='chat'&&(t.clientX>85||(t.clientX>24&&target.closest('#msgs .m[data-a="msg"]'))))return;
   if(!menu.includes(V.v)&&V.v!=='chat')return;
   g={x:t.clientX,y:t.clientY,time:performance.now(),view:V.v,axis:null,tab:V.tab,tabZone};
  },{passive:true});
@@ -1702,7 +1748,7 @@ document.addEventListener('click',async e=>{const t=e.target.closest('[data-a]')
  case 'rec':recSheet('voice',V.chat);break;
  case 'recgo':recStart();break;
  case 'recstop':recStop();break;
- case 'vplay':{const au=t.parentElement.querySelector('audio');if(!au.src){toast('Запись недоступна на этом устройстве');break}if(au.paused){document.querySelectorAll('audio,video.ecv').forEach(x=>x!==au&&x.pause());au.play().catch(()=>{});t.innerHTML=ic('pause',16,2.4);au.onended=au.onpause=()=>t.innerHTML=ic('play',16,2.4)}else au.pause();break}
+ case 'vplay':{await nuoPlayVoice(t);break}
  case 'vtog':if(t.paused){t.muted=false;t.play().catch(()=>{})}else t.pause();break;
  case 'stkt':{const sp=$('#stkp');sp.hidden=!sp.hidden;break}
  case 'stk':$('#stkp').hidden=true;pushMsg({stk:t.dataset.s});break;
@@ -1900,6 +1946,29 @@ function rating(){const top=allPosts().filter(p=>Date.now()-p.time<2*d&&!(p.open
 function reqsHTML(){return S.reqs.length?`<div class="ngrp">Запросы на подписку</div>${S.reqs.map(x=>`<div class="nrow new"><button data-a="prof" data-u="${x.u}">${av(x.u,48)}</button><p><b>${esc(U(x.u).name)}</b> хочет подписаться<small>${ago(x.time)}</small></p><button class="btn" data-a="reqok" data-u="${x.u}">Принять</button><button class="btn ghost" style="width:40px;padding:0" data-a="reqno" data-u="${x.u}" aria-label="Отклонить">${ic('x',18)}</button></div>`).join('')}`:''}
 function apoll(id,a){const P=a.poll,tot=P.y+P.n;return `<div class="apl">${[['y','Да'],['n','Нет']].map(([k,t])=>{const pc=tot?Math.round(P[k]/tot*100):0;return P.voted?`<div class="po done ${P.voted===k?'me':''}"><i style="width:${pc}%"></i><span>${t}</span><b>${pc}%</b></div>`:`<button class="po" data-a="apv" data-k="${k}" data-u="${id}"><span>${t}</span></button>`}).join('')}</div>`}
 function hyd(){document.querySelectorAll('[data-blob]:not([src])').forEach(async el=>{let u=null;try{u=await getBlob(el.dataset.blob)}catch(e){}if(u)el.src=u})}
+let nuoVoiceIntent=0;
+async function nuoPlayVoice(btn){
+ const au=btn.parentElement.querySelector('audio');if(!au)return;
+ const request=++nuoVoiceIntent;
+ if(!au.paused){au.pause();return}
+ try{
+  if(!au.getAttribute('src')){const src=await getBlob(au.dataset.blob);if(request!==nuoVoiceIntent||!au.isConnected)return;if(!src)throw Error('Audio unavailable');au.src=src}
+  if(request!==nuoVoiceIntent||!au.isConnected)return;
+  document.querySelectorAll('audio,video.ecv').forEach(x=>{if(x!==au)x.pause()});
+  await au.play();
+  if(request!==nuoVoiceIntent||!au.isConnected)au.pause();
+ }catch(e){if(request===nuoVoiceIntent&&au.isConnected){nuoVoicePaint(au);toast('Не удалось воспроизвести запись. Проверьте интернет.')}} 
+}
+function nuoVoicePaint(au){
+ const wrap=au.closest('.voice');if(!wrap)return;
+ const b=wrap.querySelector('[data-a="vplay"]');
+ if(b){b.innerHTML=ic(au.paused?'play':'pause',16,2.4);b.setAttribute('aria-label',au.paused?'Слушать':'Пауза')}
+ const duration=Number.isFinite(au.duration)&&au.duration>0?au.duration:0;
+ const ratio=duration?Math.min(1,au.currentTime/duration):0;
+ const bars=wrap.querySelectorAll('.wave i');bars.forEach((bar,i)=>bar.classList.toggle('nuo-played',ratio>0&&(i+1)/bars.length<=ratio));
+ const label=wrap.querySelector('.nuo-voice-time');if(label&&duration)label.textContent=fdur(au.paused&&au.currentTime===0?duration:au.currentTime);
+}
+for(const name of ['play','pause','ended','timeupdate','loadedmetadata','error'])document.addEventListener(name,e=>{if(e.target.tagName==='AUDIO'&&e.target.closest('.voice'))nuoVoicePaint(e.target)},true);
 function pushMsg(x){$('#msgs .empty')?.remove();sendMsg(V.chat,x);const L=S.chats[V.chat],ms=$('#msgs');if(!ms)return;ms.insertAdjacentHTML('beforeend',msgHTML(L.at(-1),L.length-1));ms.scrollTop=ms.scrollHeight;hyd();NuoMotion.play(ms.lastElementChild,[{opacity:.35,transform:'translateY(8px) scale(.98)'},{opacity:1,transform:'translateY(0) scale(1)'}],{duration:210})}
 function walletSheet(){openSh(`<h4>Кошелёк искр</h4><div class="sbody"><div class="wbig">${ic('spark',30)}<b>${S.wallet}</b><span>искр</span></div><div style="padding:0 16px 10px"><button class="btn w" style="height:48px" data-a="topup">Пополнить на 100 искр</button><p class="sample" style="text-align:center;padding:8px 0 0">Демо: пополнение бесплатное. Настоящая оплата появится после подключения платёжной системы.</p></div>${S.whist.length?`<div class="ngrp">История</div>${S.whist.map(h=>`<div class="row"><span class="tx"><b style="font-weight:600">${esc(h.t)}</b><small>${ago(h.time)}</small></span><b style="color:${h.n>0?'var(--sup)':'var(--ink)'}">${h.n>0?'+':''}${h.n}</b></div>`).join('')}`:''}</div>`)}
 function donate(id){const u=U(id);openSh(`<h4>Поддержать ${esc(u.name)}</h4><div class="sbody"><p class="wbal">${ic('spark',20)} На счету <b>${S.wallet}</b> искр</p><div class="amts">${[10,50,100,500].map(n=>`<button data-a="give" data-u="${id}" data-n="${n}">${ic('spark',20)}<b>${n}</b></button>`).join('')}</div><p class="sample" style="text-align:center">Искры — внутренняя валюта Nuo. Сейчас это демо: деньги не списываются.</p><div style="padding:0 16px"><button class="btn ghost w" data-a="sset" data-k="wallet">Открыть кошелёк</button></div></div>`)}
