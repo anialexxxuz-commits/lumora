@@ -1,0 +1,12 @@
+{
+  "name": "lumora",
+  "compatibility_date": "2026-12-14",
+  "workers_dev": true,
+  "build": {
+    "command": "sh scripts/build-pages.sh"
+  },
+  "assets": {
+    "directory": "./pages-dist",
+    "html_handling": "none"
+  }
+}
