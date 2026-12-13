@@ -6,7 +6,7 @@
  const ready=()=>typeof MYID!=='undefined'&&MYID&&typeof sb!=='undefined'&&sb;
  const uuid=s=>/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(s||'');
  const active=()=>ready()&&typeof V!=='undefined'&&V.v==='chat'&&V.chat&&CONV[V.chat]&&uuid(CONV[V.chat]);
- function header(text){const e=$('.chat .chd .tx small');if(e&&text)e.textContent=text}
+ function header(text){if(typeof V==='undefined'||String(V.chat||'').startsWith('gc_'))return;const e=$('.chat .chd .tx small');if(e&&text)e.textContent=text}
  function typing(text){let e=$('#nuo-typing');if(!e){const m=$('#msgs');if(!m)return;e=document.createElement('div');e.id='nuo-typing';e.className='sys';e.setAttribute('aria-live','polite');m.after(e)}e.textContent=text||'';e.hidden=!text}
  async function receipt(id){if(!ready()||!uuid(id))return false;try{const {error}=await sb.from('conversation_reads').upsert({conv_id:id,user_id:MYID,last_read_at:new Date().toISOString()},{onConflict:'conv_id,user_id'});if(error)throw error;return true}catch(error){console.warn('[Nuo] read receipt',error.message);return false}}
  async function updateReceipts(id,key){
