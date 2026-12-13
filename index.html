@@ -1057,37 +1057,55 @@ const NuoMotion={
 };
 function go(v,o={}){const previous=V.v;Object.assign(V,{v},o);closeSh();render();if(previous!==v){NuoMotion.screen($('#view'));if(v==='profile'||v==='chat'||v==='chats')NuoMotion.verify($('#view'))}if(v==='chat')window.NuoChatLive?.readCurrent()}
 
-/* Touch navigation: horizontal feed tabs and chat back gesture.
-   Passive listeners preserve native vertical scrolling and Android performance. */
+/* Nuo Swipe v2: direction locking, native scroll preservation, menu navigation. */
 (function(){
- let start=null;
- const excluded='input,textarea,select,[contenteditable],.auras,.tabs,.reels,.rbar,.grid,.media,.carousel,.swiper,[data-swipe-lock],#sh,#av,#ob,#call';
+ let gesture=null;
+ const menu=['feed','search','reels','chats'];
+ const blocked='input,textarea,select,[contenteditable],video,audio,.auras,.tabs,.chips,.grid,.media,.carousel,.swiper,.rbar,.msgs,.cin,.mapw,[data-swipe-lock],#sh,#av,#ob,#call';
+ function overlay(){return !!document.querySelector('#sh.open,#av.open,#ob.open,#call.open')}
+ function cancel(){gesture=null}
  document.addEventListener('touchstart',e=>{
-  start=null;
-  if(e.touches.length!==1||!e.target.closest('#view'))return;
-  if(document.querySelector('#sh.open,#av.open,#ob.open,#call.open'))return;
-  if(e.target.closest(excluded))return;
-  const t=e.touches[0];
-  start={x:t.clientX,y:t.clientY,time:performance.now(),view:V.v,tab:V.tab};
+  cancel();
+  if(e.touches.length!==1||overlay())return;
+  const target=e.target;
+  if(!target.closest('#view')||target.closest(blocked))return;
+  const scroller=target.closest('[style*="overflow-x"],[style*="overflow: auto"],[style*="overflow:auto"],[class*="scroll"]');
+  if(scroller&&scroller.scrollWidth>scroller.clientWidth+8)return;
+  const t=e.touches[0],view=V.v;
+  if(!menu.includes(view)&&view!=='chat')return;
+  gesture={x:t.clientX,y:t.clientY,lastX:t.clientX,lastY:t.clientY,start:performance.now(),view,tab:V.tab,axis:null,blocked:false};
+ },{passive:true});
+ document.addEventListener('touchmove',e=>{
+  if(!gesture||e.touches.length!==1)return;
+  const t=e.touches[0],g=gesture,dx=t.clientX-g.x,dy=t.clientY-g.y;
+  g.lastX=t.clientX;g.lastY=t.clientY;
+  if(!g.axis&&Math.hypot(dx,dy)>14)g.axis=Math.abs(dx)>Math.abs(dy)*1.35?'x':'y';
+  if(g.axis==='y')cancel();
  },{passive:true});
  document.addEventListener('touchend',e=>{
-  if(!start||e.changedTouches.length!==1)return;
-  const a=start;start=null;
-  if(V.v!==a.view||performance.now()-a.time>650)return;
-  const t=e.changedTouches[0],dx=t.clientX-a.x,dy=t.clientY-a.y;
-  if(Math.abs(dx)<75||Math.abs(dx)<Math.abs(dy)*1.7)return;
-  if(a.view==='feed'){
-   const tabs=['for','fol','grp'],i=tabs.indexOf(a.tab),next=tabs[i+(dx<0?1:-1)];
-   if(!next)return;
-   V.tab=next;render(1);
-   NuoMotion.play($('#view'),[{opacity:.7,transform:`translate3d(${dx<0?12:-12}px,0,0)`},{opacity:1,transform:'translate3d(0,0,0)'}],{duration:190});
-  }else if(a.view==='chat'&&dx>90&&a.x<65){
-   go('chats');
+  const g=gesture;cancel();
+  if(!g||g.axis!=='x'||e.changedTouches.length!==1||V.v!==g.view||overlay())return;
+  const t=e.changedTouches[0],dx=t.clientX-g.x,dy=t.clientY-g.y,elapsed=performance.now()-g.start;
+  if(elapsed>900||Math.abs(dx)<Math.max(64,Math.min(innerWidth*.18,100))||Math.abs(dx)<Math.abs(dy)*1.5)return;
+  if(g.view==='chat'){
+   if(dx>0&&g.x<85)go('chats');
+   return;
   }
+  // Feed tabs only when starting in the feed content; swipe on the upper tab area is handled by its buttons.
+  if(g.view==='feed'&&g.y<innerHeight*.42){
+   const tabs=['for','fol','grp'],index=tabs.indexOf(g.tab),next=tabs[index+(dx<0?1:-1)];
+   if(next){
+    V.tab=next;render(1);
+    NuoMotion.play($('#view'),[{opacity:.78,transform:`translate3d(${dx<0?18:-18}px,0,0)`},{opacity:1,transform:'translate3d(0,0,0)'}],{duration:220});
+    return;
+   }
+  }
+  const index=menu.indexOf(g.view),next=menu[index+(dx<0?1:-1)];
+  if(next)go(next);
  },{passive:true});
- document.addEventListener('touchcancel',()=>{start=null},{passive:true});
+ document.addEventListener('touchcancel',cancel,{passive:true});
+ window.addEventListener('blur',cancel);
 })();
-
 /* ---------- sheet ---------- */
 function openSh(h){$('#shc').innerHTML=h;$('#sh').classList.add('open');document.body.style.overflow='hidden'}
 function closeSh(){if(MO){MO.st?.getTracks().forEach(x=>x.stop());MO=null}if(REC){clearInterval(REC.iv);const st=REC.stream;REC=null;st?.getTracks().forEach(x=>x.stop())}$('#sh').classList.remove('open');document.body.style.overflow=''}
