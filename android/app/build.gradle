@@ -1,10 +1,17 @@
 plugins { id 'com.android.application' version '8.7.3'; id 'com.google.gms.google-services' version '4.4.3' apply false }
+// Keep the production Firebase client bound to its registered application ID.
+// CI previews use distinct debug keys and must not replace an installed copy.
+def previewBuild = project.hasProperty('nuoPreview') || (
+    System.getenv('GITHUB_ACTIONS') == 'true' &&
+    gradle.startParameter.taskNames.any { it == 'assembleDebug' || it.endsWith(':assembleDebug') } &&
+    !project.hasProperty('nuoOfficial')
+)
 android { namespace 'app.nuo.social'; compileSdk 35; defaultConfig { applicationId 'app.nuo.social'; minSdk 23; targetSdk 35; versionCode 8; versionName '5.7'
  }
  // Ephemeral CI debug keys differ from installed APKs. Keep a separate preview ID.
  buildTypes {
     debug {
-        if (!file('google-services.json').exists()) {
+        if (previewBuild) {
             applicationIdSuffix '.flow57'
         }
     }
@@ -14,7 +21,7 @@ android { namespace 'app.nuo.social'; compileSdk 35; defaultConfig { application
 dependencies { implementation 'androidx.webkit:webkit:1.12.1' }
 
 // Keep the regular APK build working until the Firebase project is configured.
-if (file('google-services.json').exists()) {
+if (!previewBuild && file('google-services.json').exists()) {
     apply plugin: 'com.google.gms.google-services'
     android.sourceSets.main.java.srcDir 'src/fcm/java'
     android.defaultConfig.manifestPlaceholders = [nuoFcmEnabled: 'true']
