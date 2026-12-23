@@ -2836,6 +2836,17 @@ const EV=window.createEvolution({
  redrawPoll(a){if(AQ[AI]?.a===a&&$('#av .apl'))$('#av .apl').outerHTML=apoll(AQ[AI].u,a)},
  hasMore:()=>!!olderCursor,older:olderFeed
 });
+window.nuoBack=()=>{
+ if(document.querySelector('#ev-guard,#auth.open,#boot.open,#call.open'))return false;
+ if($('#ev-stage')){EV.run('endstage');return true}
+ if($('#av.open')){closeAura();return true}
+ if($('#ae.open')){stopMus();$('#ae').classList.remove('open');return true}
+ if($('#sh.open')){const back=$('#ev-head button[data-ev]');if(back)back.click();else closeSh();return true}
+ if(V.v==='chat'){go('chats');return true}
+ if(['settings','stats'].includes(V.v)){go('profile',{prof:'me',ptab:'posts'});return true}
+ if(V.v!=='feed'){go('feed');return true}
+ return false
+};
 if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}));
 applySet();render();
 sb=window.supabase?.createClient(SBURL,SBKEY,{auth:{...(EV.slot()==='0'?{}:{storageKey:'nuo-session-'+EV.slot()}),persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});

@@ -1,6 +1,6 @@
 # Nuo Evolution
 
-Социальная сеть Nuo. Основной сайт — https://lumora-dnx15.vercel.app. Android WebView сначала открывает Cloudflare Workers, затем при сетевой ошибке пробует Vercel.
+Социальная сеть Nuo. Основной сайт — https://lumora-dnx15.vercel.app. Android 5.6 сначала открывает Vercel, затем при сетевой ошибке пробует Cloudflare Workers. Ранее установленные версии могут открывать старый адрес.
 
 ## Запуск
 

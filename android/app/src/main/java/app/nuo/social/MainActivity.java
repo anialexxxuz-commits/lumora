@@ -1,7 +1,7 @@
 package app.nuo.social;
 import android.app.Activity;import android.Manifest;import android.content.pm.PackageManager;import java.util.ArrayList;import java.util.LinkedHashSet;import android.os.Bundle;import android.webkit.*;import android.content.*;import android.net.Uri;import android.view.View;
 public class MainActivity extends Activity {
- WebView web; ValueCallback<Uri[]> chooser; PermissionRequest mediaRequest; boolean mediaPermissionPending; static final int MEDIA_PERMISSIONS=73; static final String HOME="https://lumora.abdurahimikromiddinov.workers.dev/"; static final String BACKUP="https://lumora-dnx15.vercel.app/"; boolean backupUsed=false;
+ WebView web; ValueCallback<Uri[]> chooser; PermissionRequest mediaRequest; boolean mediaPermissionPending; static final int MEDIA_PERMISSIONS=73; static final String HOME="https://lumora-dnx15.vercel.app/"; static final String BACKUP="https://lumora.abdurahimikromiddinov.workers.dev/"; boolean backupUsed=false;
  @Override public void onCreate(Bundle b){super.onCreate(b);web=new WebView(this);setContentView(web);WebSettings s=web.getSettings();s.setJavaScriptEnabled(true);s.setDomStorageEnabled(true);s.setMediaPlaybackRequiresUserGesture(false);s.setAllowFileAccess(false);s.setAllowContentAccess(true);s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);s.setCacheMode(WebSettings.LOAD_DEFAULT);CookieManager.getInstance().setAcceptCookie(true);
  web.setWebViewClient(new WebViewClient(){
  @Override public void onReceivedError(WebView v,WebResourceRequest r,WebResourceError e){if(r.isForMainFrame())tryBackup(v,r.getUrl());}
@@ -40,5 +40,10 @@ public class MainActivity extends Activity {
  @Override protected void onDestroy(){if(mediaRequest!=null){mediaRequest.deny();mediaRequest=null;}super.onDestroy();}
  @Override protected void onActivityResult(int r,int c,Intent d){super.onActivityResult(r,c,d);if(r==42&&chooser!=null){chooser.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(c,d));chooser=null;}}
  @Override protected void onPause(){CookieManager.getInstance().flush();super.onPause();}
- @Override public void onBackPressed(){if(web.canGoBack())web.goBack();else super.onBackPressed();}
+ @Override public void onBackPressed(){if(web==null||web.getUrl()==null||!trustedOrigin(Uri.parse(web.getUrl()))){defaultBack();return;}
+  web.evaluateJavascript("Boolean(window.nuoBack && window.nuoBack())", value->{
+   if(!isFinishing()&&!isDestroyed()&&!"true".equals(value))defaultBack();
+  });
+ }
+ private void defaultBack(){if(web!=null&&web.canGoBack())web.goBack();else super.onBackPressed();}
 }
