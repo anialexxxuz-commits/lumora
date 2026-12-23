@@ -3,7 +3,8 @@
 set -eu
 cd "$(dirname "$0")/.."
 mkdir -p pages-dist
-for file in index.html manifest.webmanifest nuo-icon.svg sw.js; do
+cp -R evolution pages-dist/
+for file in supabase.min.js index.html manifest.webmanifest nuo-icon.svg sw.js; do
   test -s "$file"
   cp "$file" "pages-dist/$file"
 done

@@ -1,6 +1,42 @@
-'use strict';
-self.addEventListener('install',e=>e.waitUntil(self.skipWaiting()));
-self.addEventListener('activate',e=>e.waitUntil(self.clients.claim()));
+// Nuo service worker: cache only the public app shell, never private/API responses.
+const CACHE = 'nuo-shell-evo-v1';
+const SHELL = ['/', '/supabase.min.js', '/manifest.webmanifest', '/nuo-icon.svg', '/evolution/app.js', '/evolution/ui.css', '/evolution/qrcode.js'];
+const SHELL_PATHS = new Set(SHELL);
+
+self.addEventListener('install', event => {
+  event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(SHELL)).then(() => self.skipWaiting()));
+});
+
+self.addEventListener('activate', event => {
+  event.waitUntil(
+    caches.keys()
+      .then(keys => Promise.all(keys.filter(key => key.startsWith('lumora-shell-') || key.startsWith('nuo-shell-')).filter(key => key !== CACHE).map(key => caches.delete(key))))
+      .then(() => self.clients.claim())
+  );
+});
+
+self.addEventListener('fetch', event => {
+  const request = event.request;
+  if (request.method !== 'GET') return;
+  const url = new URL(request.url);
+  if (url.origin !== self.location.origin) return;
+  // Only explicitly public, versioned shell assets may be cached.
+  if (request.mode === 'navigate' && ['/', '/index.html'].includes(url.pathname)) {
+    event.respondWith(fetch(request).catch(async () => (await caches.match('/')) || Response.error()));
+    return;
+  }
+  if (!SHELL_PATHS.has(url.pathname) || url.search || request.headers.has('authorization')) return;
+  event.respondWith(
+    fetch(request).then(response => {
+      if (response.ok && response.type === 'basic') {
+        const copy = response.clone();
+        event.waitUntil(caches.open(CACHE).then(cache => cache.put(url.pathname, copy)));
+      }
+      return response;
+    }).catch(async () => (await caches.match(url.pathname)) || Response.error())
+  );
+});
+
 self.addEventListener('push',e=>{
  let p={};try{p=e.data?.json()||{}}catch{}
  const call=typeof p.tag==='string'&&p.tag.startsWith('call-');
