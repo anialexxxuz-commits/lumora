@@ -42,7 +42,7 @@ final class NuoPushBridge {
  }
  static void install(Activity a,WebView v){
   if(!WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER))return;
-  WebViewCompat.addWebMessageListener(v,"NuoNativePush",new HashSet<>(Arrays.asList("https://lumora.abdurahimikromiddinov.workers.dev","https://lumora-dnx15.vercel.app")),(view,message,sourceOrigin,isMainFrame,proxy)->{
+  WebViewCompat.addWebMessageListener(v,"NuoNativePush",new HashSet<>(Arrays.asList("https://lumora-gray-seven.vercel.app","https://lumora-dnx15.vercel.app")),(view,message,sourceOrigin,isMainFrame,proxy)->{
    if(!isMainFrame)return;
    try{
     JSONObject data=new JSONObject(message.getData());String id=data.optString("id"),op=data.optString("op");

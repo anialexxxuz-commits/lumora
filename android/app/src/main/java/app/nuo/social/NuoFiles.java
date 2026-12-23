@@ -9,7 +9,8 @@ import android.widget.Toast;
 import androidx.webkit.WebViewCompat;
 import androidx.webkit.WebViewFeature;
 import java.io.OutputStream;
-import java.util.Collections;
+import java.util.HashSet;
+import java.util.Arrays;
 import org.json.JSONObject;
 
 /** A user-selected document target, never a general file system bridge. */
@@ -24,7 +25,7 @@ final class NuoFiles {
     void install(WebView web) {
         if (!WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) return;
         WebViewCompat.addWebMessageListener(web, "NuoFiles",
-            Collections.singleton("https://lumora-dnx15.vercel.app"),
+            new HashSet<>(Arrays.asList("https://lumora-dnx15.vercel.app", "https://lumora-gray-seven.vercel.app")),
             (view, message, origin, main, reply) -> {
                 if (!main || pending != null || activity.isFinishing()) return;
                 try {

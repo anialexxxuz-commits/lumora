@@ -2,7 +2,7 @@ package app.nuo.social;
 import android.app.Activity;import android.Manifest;import android.content.pm.PackageManager;import java.util.ArrayList;import java.util.LinkedHashSet;import android.os.Bundle;import android.webkit.*;import android.content.*;import android.net.Uri;import android.view.View;
 public class MainActivity extends Activity {
  private final NuoFiles files=new NuoFiles(this);
- WebView web; ValueCallback<Uri[]> chooser; PermissionRequest mediaRequest; boolean mediaPermissionPending; static final int MEDIA_PERMISSIONS=73; static final String HOME="https://lumora-dnx15.vercel.app/"; static final String BACKUP="https://lumora.abdurahimikromiddinov.workers.dev/"; boolean backupUsed=false;
+ WebView web; ValueCallback<Uri[]> chooser; PermissionRequest mediaRequest; boolean mediaPermissionPending; static final int MEDIA_PERMISSIONS=73; static final String HOME="https://lumora-dnx15.vercel.app/"; static final String BACKUP="https://lumora-gray-seven.vercel.app/"; boolean backupUsed=false;
  @Override public void onCreate(Bundle b){super.onCreate(b);web=new WebView(this);setContentView(web);WebSettings s=web.getSettings();s.setJavaScriptEnabled(true);s.setDomStorageEnabled(true);s.setMediaPlaybackRequiresUserGesture(false);s.setAllowFileAccess(false);s.setAllowContentAccess(true);s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);s.setCacheMode(WebSettings.LOAD_DEFAULT);CookieManager.getInstance().setAcceptCookie(true);
  web.setWebViewClient(new WebViewClient(){
  @Override public void onReceivedError(WebView v,WebResourceRequest r,WebResourceError e){if(r.isForMainFrame())tryBackup(v,r.getUrl());}
