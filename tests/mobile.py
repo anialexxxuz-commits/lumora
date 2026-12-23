@@ -28,10 +28,17 @@ def route(r):
     if '.supabase.co/' not in req.url: return r.abort()
     key=req.url.split('?')[0].split('/')[-1]
     data=fixtures.get(key,[]) if req.method=='GET' or key.startswith('admin_') else []
-    payload=req.post_data_json if req.post_data else {}
+    payload=req.post_data_json if 'application/json' in req.headers.get('content-type','') and req.post_data_buffer else {}
     if req.method!='GET':calls.append((key,payload))
     if key=='nuo_evolution':
         data={'state':state,'panel':dict(server=now),'story':dict(y=2,n=0,voted='y'),'claim':True}.get(payload.get('op'),[])
+    if key=='nuo_foundation':
+        op=payload['op']
+        if op=='later':state['queue']=[dict(id=msg,due=payload['x']['due'],note=payload['x']['text'],failed=False)]
+        if op=='cancel':state['queue']=[]
+        if op=='register':state['keys']={me:payload['x']['pub']}
+        if op in ['register','keys']:data=state.get('keys',{})
+        if op=='queue':data=state.get('queue',[])
     if key=='user':data=user
     if key=='posts' and req.method=='POST':data={'id':post}
     r.fulfill(json=data,headers={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'*','Access-Control-Allow-Methods':'*'})
@@ -63,6 +70,32 @@ with sync_playwright() as p:
  try:
     page.wait_for_selector('#view article')
     snap('home')
+    def flow(x):
+        click('[data-f3="'+x+'"]:visible')
+        page.wait_for_selector('#f3-root .f3')
+    def pick(t):page.locator('#f3-root button').filter(has_text=t).first.click()
+    flow('home');snap('flow')
+    for label in ['Пульс','Новые авторы','Рядом','Миры','Мой стиль','Воспоминания','Аналитика автора','Мой бизнес','Цифровые материалы','Мини-приложения']:
+        pick(label)
+        page.wait_for_selector('#f3-root header b:text-is("'+label+'")')
+        if label=='Мини-приложения':
+            page.fill('#f3-root input[placeholder*="сумма"]','60000')
+            assert '30' in page.locator('#f3-root section').inner_text()
+        if label=='Цифровые материалы':
+            pick('Создать')
+            page.fill('#f3-root input[placeholder]','Тест')
+            page.fill('#f3-root textarea','Пример')
+            pick('Опубликовать')
+            page.wait_for_timeout(150)
+            assert any(k=='nuo_foundation' and v['op']=='publish' for k,v in calls)
+        assert page.evaluate("document.querySelector('#f3-root').scrollWidth<=document.querySelector('#f3-root').clientWidth+1"),label
+        click('#f3-root [aria-label="Назад"]')
+    pick('Моя лента');pick('Драйв');pick('Смотреть ленту')
+    assert 'Драйв' in page.locator('.f3-bar').inner_text()
+    page.reload();page.wait_for_selector('#view article')
+    assert 'Драйв' in page.locator('.f3-bar').inner_text()
+    a('more');a('why');pick('Больше похожего')
+    a('super');assert page.locator('#view article.post [data-a=like]>span').first.text_content().strip()=='0'
     ev('hub');snap('hub')
     for x in ['studio','passport','wallet','caps','digest','history','market','jobs','events','nearby','games','music','rooms','assistant']:
         ev(x);page.wait_for_selector('#ev-head [data-ev="hub"]')
@@ -81,13 +114,27 @@ with sync_playwright() as p:
     click('#nav [data-n=profile]');snap('profile')
     a('editp');page.wait_for_selector('#ev-status');a('close')
     click('#top [data-v=settings]');ev('security');page.wait_for_selector('#ev-newpin');a('close')
-    click('#nav [data-n=chats]');a('openchat');a('msg');ev('pinmsg')
+    click('#nav [data-n=chats]');a('openchat');flow('tools');snap('tools')
+    page.fill('#f3-root textarea','Увидимся завтра')
+    page.fill('#f3-root input[type=datetime-local]',(dt.datetime.now()+dt.timedelta(days=1)).strftime('%Y-%m-%dT%H:%M'))
+    pick('Запланировать');pick('Отменить');pick('Океан')
+    page.wait_for_selector('.chat[data-skin="2"]')
+    pick('Секретный чат');pick('Активировать')
+    page.wait_for_selector('#f3-root code')
+    click('#f3-root [aria-label="Закрыть"]')
+    assert any(k=='nuo_foundation' and v['op']=='cancel' for k,v in calls)
+    a('msg');ev('pinmsg')
     page.wait_for_selector('#ev-pin');a('chmore');a('circle');page.wait_for_selector('#rprev');a('close')
-    click('#view [data-v=chats]');click('#nav [data-n=reels]');a('reeloptions');a('remix')
+    click('#view [data-v=chats]');click('#nav [data-n=reels]');flow('reel');pick('1.5×');pick('Скрыть элементы');click('.f3-restore')
+    a('reeloptions');a('remix')
     page.wait_for_selector('#rf',state='attached')
     if os.getenv('NUO_VIDEO'):
         page.set_input_files('#rf',os.environ['NUO_VIDEO'])
         page.wait_for_function("document.querySelector('#sh video')?.duration>0")
+        page.set_input_files('#f3-cues',dict(name='test.srt',mimeType='text/plain',buffer=b'1\n00:00:00,000 --> 00:00:01,000\nSalom'))
+        page.select_option('#f3-rate','1.5')
+        assert page.evaluate("document.querySelector('#sh video').playbackRate===1.5")
+        page.select_option('#f3-rate','1')
         ev('encode')
         page.wait_for_function("document.querySelector('[data-ev=encode]').textContent.includes('Готово')",timeout=8500)
     a('close')

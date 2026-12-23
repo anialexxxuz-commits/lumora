@@ -45,7 +45,7 @@ window.createEvolution=function(ctx){
  }
  actions.reload=()=>location.reload();
  function hub(){
-  sheet('Nuo Universe',`<div class="ev-hero"><small>NUO  /  STUDIO</small><h2>Создавайте вместе</h2><p>Посты, рилсы, ауры и прямые эфиры</p>${action('studio','Открыть студию','','btn')}</div>
+  sheet('Nuo Universe',`<button data-f3="home" class="f3-launch">Nuo Flow · обзор и сервисы <b>↗</b></button><div class="ev-hero"><small>NUO  /  STUDIO</small><h2>Создавайте вместе</h2><p>Посты, рилсы, ауры и прямые эфиры</p>${action('studio','Открыть студию','','btn')}</div>
   <div class="ev-grid">
    ${tile('digest','bolt','Мой день','Сводка и рекомендации')}
    ${tile('passport','user','Паспорт','Профиль и QR-код','me')}
@@ -63,7 +63,7 @@ window.createEvolution=function(ctx){
   </div>${line('security','lock','Защита и устройства') }${state.moderator?line('panel','crown',state.owner?'Панель владельца':'Модерация'):''}`,'');
  }
  actions.hub=hub;
- actions.studio=()=>sheet('Nuo Studio',`<div class="ev-grid">${tile('post','img','Публикация','Фотографии и опросы')+tile('reel','reels','Рилс','Видео и ремиксы')+tile('aura','circle','Аура','История на 24 часа')+tile('live','video','Эфир','До 4 зрителей')}</div>
+ actions.studio=()=>sheet('Nuo Studio',`<div class="f3-profile"><button data-f3="insights">Аналитика</button><button data-f3="memory">Из фото</button><button data-f3="twin">Мой стиль</button></div><div class="ev-grid">${tile('post','img','Публикация','Фотографии и опросы')+tile('reel','reels','Рилс','Видео и ремиксы')+tile('aura','circle','Аура','История на 24 часа')+tile('live','video','Эфир','До 4 зрителей')}</div>
  ${line('drafts','edit','Черновики',S.drafts.length+' сохранено на устройстве')+line('campaign','mega','Продвижение','Позиции в ленте за искры')+line('stats','chart','Статистика','Профиль и публикации')+line('assistant','star','Эдис','Описание, идеи и перевод')}
  <h3>Запланировано</h3>${items(S.posts.filter(p=>p.u==='me'&&p.time>Date.now()))}`);
  function items(arr,empty='Здесь пока пусто'){
@@ -81,7 +81,7 @@ window.createEvolution=function(ctx){
  for(const [type,title] of Object.entries(categories))actions[type]=()=>{
   const posts=allPosts().filter(p=>p.category===type&&!p.excl&&!p.aud).sort((a,b)=>b.time-a.time);
   const shop=type==='market'?Object.keys(S.users).concat('me').filter(k=>!S.blocked.includes(k)&&U(k).shop?.length).map(k=>line('store','bag',U(k).name,U(k).shop.length+' предложений',k)).join(''):'';
-  sheet(title,`${main('listing',type==='jobs'?'Разместить вакансию':type==='events'?'Добавить событие':'Разместить объявление',type)}${type==='events'?line('map','map','Карта мест','События и посты с геометками'):''}<input id="ev-search" placeholder="Поиск по заголовку или городу">${shop}<div id="ev-items" class="ev-panel">${items(posts,'Разместите первое объявление')}</div>`);
+  sheet(title,`<div class="f3-profile"><button data-f3="orders">Заявки</button><button data-f3="products">Материалы</button></div>${main('listing',type==='jobs'?'Разместить вакансию':type==='events'?'Добавить событие':'Разместить объявление',type)}${type==='events'?line('map','map','Карта мест','События и посты с геометками'):''}<input id="ev-search" placeholder="Поиск по заголовку или городу">${shop}<div id="ev-items" class="ev-panel">${items(posts,'Разместите первое объявление')}</div>`);
   $('#ev-search').oninput=e=>$('#ev-items').innerHTML=items(posts.filter(p=>(p.text+' '+(p.loc||'')).toLowerCase().includes(e.target.value.toLowerCase())));
  };
  actions.store=id=>go('profile',{prof:id,ptab:'shop'});

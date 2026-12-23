@@ -1,12 +1,14 @@
 plugins { id 'com.android.application' version '8.7.3'; id 'com.google.gms.google-services' version '4.4.3' apply false }
-android { namespace 'app.nuo.social'; compileSdk 35; defaultConfig { applicationId 'app.nuo.social'; minSdk 23; targetSdk 35; versionCode 7; versionName '5.6' } }
+android { namespace 'app.nuo.social'; compileSdk 35; defaultConfig { applicationId 'app.nuo.social'; minSdk 23; targetSdk 35; versionCode 8; versionName '5.7' } }
+
+dependencies { implementation 'androidx.webkit:webkit:1.12.1' }
 
 // Keep the regular APK build working until the Firebase project is configured.
 if (file('google-services.json').exists()) {
     apply plugin: 'com.google.gms.google-services'
     android.sourceSets.main.java.srcDir 'src/fcm/java'
     android.defaultConfig.manifestPlaceholders = [nuoFcmEnabled: 'true']
-    dependencies { implementation 'com.google.firebase:firebase-messaging:24.1.2'; implementation 'androidx.webkit:webkit:1.12.1' }
+    dependencies { implementation 'com.google.firebase:firebase-messaging:24.1.2' }
 } else {
     android.sourceSets.main.java.srcDir 'src/noFcm/java'
     android.defaultConfig.manifestPlaceholders = [nuoFcmEnabled: 'false']

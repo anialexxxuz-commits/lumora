@@ -16,6 +16,6 @@ with sync_playwright() as p:
     page.reload()
     page.wait_for_selector('#auth.open')
     urls=page.evaluate("async ()=> (await (await caches.open((await caches.keys())[0])).keys()).map(r=>new URL(r.url).pathname)")
-    assert '/' in urls and '/evolution/app.js' in urls and not any('/api/' in x for x in urls),urls
+    assert '/' in urls and {'/evolution/app.js','/assets/panels.js','/assets/foundation.js','/assets/flow.css'}<=set(urls) and not any('/api/' in x for x in urls),urls
     print('Offline shell passed',urls)
     browser.close()

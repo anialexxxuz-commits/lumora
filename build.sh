@@ -3,7 +3,7 @@ mkdir -p dist
 cp index.html dist/index.html
 node fix.js
 cp supabase.min.js nuo-icon.svg dist/
-cp -R evolution dist/
+cp -R evolution assets dist/
 mkdir -p dist/pwa
 cp pwa/*.png dist/pwa/
 test $(wc -c < dist/supabase.min.js) -gt 50000

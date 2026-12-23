@@ -1,6 +1,7 @@
 package app.nuo.social;
 import android.app.Activity;import android.Manifest;import android.content.pm.PackageManager;import java.util.ArrayList;import java.util.LinkedHashSet;import android.os.Bundle;import android.webkit.*;import android.content.*;import android.net.Uri;import android.view.View;
 public class MainActivity extends Activity {
+ private final NuoFiles files=new NuoFiles(this);
  WebView web; ValueCallback<Uri[]> chooser; PermissionRequest mediaRequest; boolean mediaPermissionPending; static final int MEDIA_PERMISSIONS=73; static final String HOME="https://lumora-dnx15.vercel.app/"; static final String BACKUP="https://lumora.abdurahimikromiddinov.workers.dev/"; boolean backupUsed=false;
  @Override public void onCreate(Bundle b){super.onCreate(b);web=new WebView(this);setContentView(web);WebSettings s=web.getSettings();s.setJavaScriptEnabled(true);s.setDomStorageEnabled(true);s.setMediaPlaybackRequiresUserGesture(false);s.setAllowFileAccess(false);s.setAllowContentAccess(true);s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);s.setCacheMode(WebSettings.LOAD_DEFAULT);CookieManager.getInstance().setAcceptCookie(true);
  web.setWebViewClient(new WebViewClient(){
@@ -11,7 +12,7 @@ public class MainActivity extends Activity {
  @Override public void onPermissionRequest(PermissionRequest r){runOnUiThread(()->requestWebMedia(r));}
  @Override public void onPermissionRequestCanceled(PermissionRequest r){runOnUiThread(()->{if(mediaRequest==r)mediaRequest=null;});}
  @Override public boolean onShowFileChooser(WebView v,ValueCallback<Uri[]> cb,FileChooserParams p){if(chooser!=null)chooser.onReceiveValue(null);chooser=cb;try{startActivityForResult(p.createIntent(),42);return true;}catch(Exception e){chooser=null;cb.onReceiveValue(null);return true;}}});
- NuoPushBridge.install(this,web);web.loadUrl(getIntent().getBooleanExtra("nuo_incoming",false)?HOME+"?incoming=1":HOME);}
+ files.install(web);NuoPushBridge.install(this,web);web.loadUrl(getIntent().getBooleanExtra("nuo_incoming",false)?HOME+"?incoming=1":HOME);}
  @Override protected void onNewIntent(Intent intent){super.onNewIntent(intent);setIntent(intent);if(web==null)return;if(intent.getBooleanExtra("nuo_incoming",false)){Uri current=Uri.parse(web.getUrl()==null?"":web.getUrl());if(trustedOrigin(current)){web.evaluateJavascript("if(typeof nuoPollCalls==='function')nuoPollCalls()",null);}else web.loadUrl(HOME+"?incoming=1");}}
 
  private void tryBackup(WebView v,Uri failed){if(!backupUsed&&trustedOrigin(failed)&&Uri.parse(HOME).getHost().equals(failed.getHost())&&("/".equals(failed.getPath())||"/index.html".equals(failed.getPath())||failed.getPath()==null||failed.getPath().isEmpty())){backupUsed=true;v.loadUrl(BACKUP);}}
@@ -37,9 +38,10 @@ public class MainActivity extends Activity {
  @Override public void onRequestPermissionsResult(int requestCode,String[] permissions,int[] grantResults){
   super.onRequestPermissionsResult(requestCode,permissions,grantResults);NuoPushBridge.permissionResult(requestCode);if(requestCode==MEDIA_PERMISSIONS){mediaPermissionPending=false;finishWebMedia();}
  }
- @Override protected void onDestroy(){if(mediaRequest!=null){mediaRequest.deny();mediaRequest=null;}super.onDestroy();}
- @Override protected void onActivityResult(int r,int c,Intent d){super.onActivityResult(r,c,d);if(r==42&&chooser!=null){chooser.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(c,d));chooser=null;}}
- @Override protected void onPause(){CookieManager.getInstance().flush();super.onPause();}
+ @Override protected void onDestroy(){if(mediaRequest!=null){mediaRequest.deny();mediaRequest=null;}if(chooser!=null){chooser.onReceiveValue(null);chooser=null;}if(web!=null){web.stopLoading();web.setWebChromeClient(null);web.destroy();web=null;}super.onDestroy();}
+ @Override protected void onActivityResult(int r,int c,Intent d){super.onActivityResult(r,c,d);if(r==NuoFiles.CREATE_DOCUMENT){files.finish(c,d);return;}if(r==42&&chooser!=null){chooser.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(c,d));chooser=null;}}
+ @Override protected void onPause(){if(web!=null)web.onPause();CookieManager.getInstance().flush();super.onPause();}
+ @Override protected void onResume(){super.onResume();if(web!=null)web.onResume();}
  @Override public void onBackPressed(){if(web==null||web.getUrl()==null||!trustedOrigin(Uri.parse(web.getUrl()))){defaultBack();return;}
   web.evaluateJavascript("Boolean(window.nuoBack && window.nuoBack())", value->{
    if(!isFinishing()&&!isDestroyed()&&!"true".equals(value))defaultBack();

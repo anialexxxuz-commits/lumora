@@ -1,0 +1,21 @@
+{
+  "name": "nuo-foundation",
+  "private": true,
+  "version": "3.0.0",
+  "type": "module",
+  "scripts": {
+    "build": "tsc --noEmit && esbuild src/main.tsx --bundle --minify --target=es2021 --legal-comments=inline --outfile=../assets/foundation.js && esbuild src/panels.tsx --bundle --minify --target=es2021 --legal-comments=inline --outfile=../assets/panels.js",
+    "test": "node --experimental-strip-types --test tests/*.test.ts"
+  },
+  "dependencies": {
+    "react": "19.2.4",
+    "react-dom": "19.2.4",
+    "tweetnacl": "^1.0.3"
+  },
+  "devDependencies": {
+    "@types/react": "19.2.7",
+    "@types/react-dom": "19.2.3",
+    "esbuild": "0.27.3",
+    "typescript": "5.9.3"
+  }
+}

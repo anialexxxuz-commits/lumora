@@ -1,6 +1,6 @@
 // Nuo service worker: cache only the public app shell, never private/API responses.
-const CACHE = 'nuo-shell-evo-v2';
-const SHELL = ['/', '/supabase.min.js', '/manifest.webmanifest', '/nuo-icon.svg', '/pwa/icon-192.png', '/pwa/icon-512.png', '/pwa/apple-touch-icon.png', '/evolution/app.js', '/evolution/ui.css', '/evolution/qrcode.js'];
+const CACHE = 'nuo-shell-flow-v3';
+const SHELL = ['/', '/supabase.min.js', '/manifest.webmanifest', '/nuo-icon.svg', '/pwa/icon-192.png', '/pwa/icon-512.png', '/pwa/apple-touch-icon.png', '/evolution/app.js', '/evolution/ui.css', '/assets/foundation.js', '/assets/panels.js', '/assets/flow.css', '/evolution/qrcode.js'];
 const SHELL_PATHS = new Set(SHELL);
 
 self.addEventListener('install', event => {
