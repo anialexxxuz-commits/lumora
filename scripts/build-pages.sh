@@ -4,6 +4,8 @@ set -eu
 cd "$(dirname "$0")/.."
 mkdir -p pages-dist
 cp -R evolution pages-dist/
+mkdir -p pages-dist/pwa
+cp pwa/*.png pages-dist/pwa/
 for file in supabase.min.js index.html manifest.webmanifest nuo-icon.svg sw.js; do
   test -s "$file"
   cp "$file" "pages-dist/$file"

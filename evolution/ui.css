@@ -10,7 +10,7 @@ body:not(.ev-flat) #view.full .rbar{bottom:26px}
 #view .tab.on:after{width:65%}
 #view .chip{border-radius:18px}
 #view .post{content-visibility:auto;contain-intrinsic-size:auto 320px}
-#boot svg,#auth .obc>svg{animation:ev-intro .54s cubic-bezier(.2,.8,.24,1)}
+#boot img,#auth .obc>svg{animation:ev-intro .54s cubic-bezier(.2,.8,.24,1)}
 @keyframes ev-intro{from{transform:scale(.7) rotate(-12deg);opacity:.4}}
 #ev-head{display:flex;align-items:center;justify-content:space-between;padding:0 14px 10px;border-bottom:1px solid var(--line);gap:12px}
 #ev-head b{font-size:17px;line-height:1.3;letter-spacing:-.4px}
@@ -88,3 +88,7 @@ body:not(.ev-flat) #view.full .rbar{bottom:26px}
 #ev-stage .ev-row{flex-wrap:nowrap}
 .ev input,.ev textarea{box-sizing:border-box}
 #view .pin.pin-clean>.ev-cover+.av{margin-top:-55px!important;justify-content:center}#ev-head button{flex-shrink:0}
+
+#ev-attach[hidden],#ev-generated[hidden]{display:none!important}
+.ev .ev-hero .btn{background:#fff;color:#152d62}
+#sh .ev-form button[disabled]{opacity:.58}

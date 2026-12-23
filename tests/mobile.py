@@ -84,8 +84,15 @@ with sync_playwright() as p:
     click('#nav [data-n=chats]');a('openchat');a('msg');ev('pinmsg')
     page.wait_for_selector('#ev-pin');a('chmore');a('circle');page.wait_for_selector('#rprev');a('close')
     click('#view [data-v=chats]');click('#nav [data-n=reels]');a('reeloptions');a('remix')
-    page.wait_for_selector('#rf',state='attached');a('close')
+    page.wait_for_selector('#rf',state='attached')
+    if os.getenv('NUO_VIDEO'):
+        page.set_input_files('#rf',os.environ['NUO_VIDEO'])
+        page.wait_for_function("document.querySelector('#sh video')?.duration>0")
+        ev('encode')
+        page.wait_for_function("document.querySelector('[data-ev=encode]').textContent.includes('Готово')",timeout=8500)
+    a('close')
     click('#nav [data-n=feed]');a('aura');page.wait_for_selector('#av .apl');a('aclose')
+    assert not page.locator('aside[role=status]').count()
     assert not errors, errors
     print('PASS mobile')
  except Exception:

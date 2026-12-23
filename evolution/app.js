@@ -17,7 +17,7 @@ window.createEvolution=function(ctx){
  const person=(id,sub='',chat=false)=>`<button class="ev-link" data-a="${chat?'openchat':'prof'}" data-u="${esc(key(id))}">${av(key(id),40)}<span>${esc(U(key(id)).name)}<small>${esc(sub||'@'+U(key(id)).handle)}</small></span>${ic(chat?'chat':'chev',20)}</button>`;
  let state={},rooms=[],pageObserver,watchObserver,loadEpoch=0,uiId=0,timer,score=0,stopPage=null;
  const island=document.createElement('button');island.id='ev-island';island.hidden=true;document.body.append(island);
- function notify(t,x,delay=3200){if(S.settings.island===false)return;clearTimeout(timer);island.innerHTML=ic('spark',18)+esc(t);island.hidden=false;island.onclick=()=>{island.hidden=true;x?.()};timer=setTimeout(()=>island.hidden=true,delay)}
+ function notify(t,x,delay=3200){if(S.settings.island===false){toast(t);return}clearTimeout(timer);island.innerHTML=ic('spark',18)+esc(t);island.hidden=false;island.onclick=()=>{island.hidden=true;x?.()};timer=setTimeout(()=>island.hidden=true,delay)}
  function cleanup(){uiId++;stopPage?.();stopPage=null}
  function sheet(title,body,back='hub'){
   openSh(`<div id="ev-head">${back?action(back,ic('back',20),'',''):'<button disabled></button>'}<b>${esc(title)}</b><button data-a="close" aria-label="Закрыть">${ic('x',20)}</button></div><div class="sbody ev">${body}</div>`);
@@ -114,7 +114,7 @@ window.createEvolution=function(ctx){
   const songs=new Map();S.reels.filter(vis).forEach(r=>{if(!songs.has(r.music))songs.set(r.music,[]);songs.get(r.music).push(r)});
   sheet('Музыка',`<h3>Коллекция Nuo</h3>${MUS.map(([name],i)=>line('song','play',name,'Слушать',i)).join('')}${action('silence','Остановить')}<h3>Популярные звуки</h3>${[...songs].sort((a,b)=>b[1].length-a[1].length).map(([title,list])=>line('sound','music',title,list.length+' рилсов',list[0].id)).join('')||note('Пока нет рилсов')}`)
  };
- actions.song=i=>{stopMus();playMus(Number(i));notify('♫  '+MUS[i][0]+'   ·   Остановить',stopMus,30000);if($('#ev-head'))stopPage=stopMus};
+ actions.song=i=>{stopMus();playMus(Number(i));notify('♫  '+MUS[i][0]+'   ·   Остановить',stopMus,30000);if($('#ev-head'))stopPage=actions.silence};
  actions.silence=()=>{stopMus();island.hidden=true};
  actions.sound=id=>sheet('Рилсы со звуком',items(S.reels.filter(p=>vis(p)&&p.music===findP(id)?.music)),'music');
 
@@ -283,6 +283,7 @@ window.createEvolution=function(ctx){
  async function presence(){if(started&&navigator.onLine)await rpc('presence',{on:!!S.settings.online&&!document.hidden}).catch(()=>{})}
  function ready(){
   started=true;remember();presence();
+  if(state.owner)fetch('/api/edis',{cache:'no-store'}).then(r=>r.ok?r.json():{}).then(c=>cloudAvailable=c.enabled===true).catch(()=>{});
   setInterval(async()=>{if(document.hidden||!navigator.onLine)return;await presence();await sync().catch(()=>{})},55000);
  }
  document.addEventListener('visibilitychange',async()=>{
@@ -342,7 +343,11 @@ window.createEvolution=function(ctx){
    for(const ev of ['pointerup','pointercancel','pointerleave'])hit.addEventListener(ev,finish);
    hit.addEventListener('pointerdown',()=>delete hit.dataset.held);
    hit.addEventListener('click',e=>{if(hit.dataset.held){e.stopPropagation();delete hit.dataset.held}},true);
-   const ed=p?.cut||{};v.addEventListener('loadedmetadata',()=>{if(ed.start>0&&ed.start<v.duration)v.currentTime=Number(ed.start)});
+   const ed=p?.cut||{};
+   if(Array.isArray(ed.cues)&&ed.cues.length){
+    const line=document.createElement('div');line.className='ev-subs';el.append(line);
+    v.addEventListener('timeupdate',()=>{const active=ed.cues.slice(0,100).find(c=>Array.isArray(c)&&v.currentTime>=c[0]&&v.currentTime<c[1]);line.textContent=active?.[2]||ed.caption||''})
+   }v.addEventListener('loadedmetadata',()=>{if(ed.start>0&&ed.start<v.duration)v.currentTime=Number(ed.start)});
    v.addEventListener('timeupdate',()=>{if(v.duration&&Number(ed.start)<v.duration&&(v.currentTime<Number(ed.start)-.25||Number(ed.end)>Number(ed.start)&&v.currentTime>=Number(ed.end)))v.currentTime=Number(ed.start)||0});
   })
  }
@@ -381,7 +386,7 @@ window.createEvolution=function(ctx){
   form.onsubmit=async e=>{e.preventDefault();const input=form.querySelector('input');if(input.value.trim())try{await send('chat',{text:input.value});input.value=''}catch(err){status.textContent=err.message}};
   try{
    if(clip){
-    if(!post?.vid||!vis(post))throw Error('Рилс недоступен');
+    if(!post?.vid||!vis(post)||!/^https:\/\//.test(post.vid))throw Error('Рилс недоступен');
     video.src=post.vid;
     if(!own)video.autoplay=false;
    }else{
@@ -457,8 +462,8 @@ window.createEvolution=function(ctx){
  function assistant(text='',reply=false){
   const langs=`<option value="ru">Русский</option><option value="uz">O‘zbek</option><option value="en">English</option>`;
   sheet('Эдис',`${note(window.LanguageModel?'Локальная модель браузера, при недоступности — шаблоны. Модели могут потребовать загрузки.':'На этом устройстве доступны локальные шаблоны ответов и хештеги.')}<textarea rows="4" id="ev-prompt" maxlength="1800" placeholder="Тема поста или сообщение">${esc(text)}</textarea><div class="ev-row">${main('caption','Описание')+action('reply','Ответ')}</div>
-  ${window.Translator?`<div class="ev-grid"><label>С языка<select id="ev-src">${langs}</select></label><label>На язык<select id="ev-dst">${langs}</select></label></div>${action('translate','Перевести')}`:note('Локальный переводчик браузера недоступен.')}
-  <textarea rows="4" id="ev-output" placeholder="Результат можно изменить"></textarea>${main(reply?'insertReply':'insertPost',reply?'Вставить в чат':'Вставить в пост')}`,reply?'':'hub');
+  ${window.Translator||cloudAvailable?`<div class="ev-grid"><label>С языка<select id="ev-src">${langs}</select></label><label>На язык<select id="ev-dst">${langs}</select></label></div>${window.Translator?action('translate','Перевести'):''}`:note('Локальный переводчик браузера недоступен.')}
+  <textarea rows="4" id="ev-output" placeholder="Результат можно изменить"></textarea>${cloudPanel()}${main(reply?'insertReply':'insertPost',reply?'Вставить в чат':'Вставить в пост')}`,reply?'':'hub');
   if($('#ev-dst'))$('#ev-dst').value='en'
  }
  actions.assistant=()=>assistant();
@@ -487,19 +492,103 @@ window.createEvolution=function(ctx){
   }
   actions.enhance=()=>imageTool(false);actions.removeBg=()=>imageTool(true)
  }
+ let cloudAvailable=false;
+ async function cloud(kind,body){
+  if(!cloudAvailable||!state.owner)throw Error('Облачный режим выключен');
+  if(!confirm('Отправить '+(kind==='speech'?'аудиодорожку':'текст')+' в OpenAI для обработки? Поставщик может взимать плату с владельца ключа.'))return;
+  const session=(await auth(db().auth.getSession())).session;
+  const res=await fetch('/api/edis',{method:'POST',headers:{'Content-Type':'application/json','X-Nuo-Anon':ctx.anon,Authorization:'Bearer '+session.access_token},body:JSON.stringify({kind,...body})});
+  if(!res.ok)throw Error(res.status===429?'Подождите несколько секунд':'Облачная обработка недоступна');
+  return res.json()
+ }
+ actions.cloud=async(kind,t)=>{
+  const text=$('#ev-prompt').value.trim();if(!text)throw Error('Введите текст');
+  const out=await cloud(kind,{text,target:$('#ev-dst')?.value||'en'});if(!out||!t.isConnected)return;
+  if(out.image){
+   const src='data:image/png;base64,'+out.image;const preview=$('#ev-generated');preview.src=src;preview.hidden=false;
+   $('#ev-attach').hidden=false;$('#ev-attach').onclick=()=>ctx.attach(src)
+  }else $('#ev-output').value=out.text
+ };
+ function cloudPanel(){
+  if(!cloudAvailable||!state.owner)return '';
+  return `<div class="ev-panel"><b>Обработка в OpenAI</b>${note('Только владелец · каждый запрос требует подтверждения.')}<div class="ev-row">${[['caption','Описание'],['reply','Ответ'],['translate','Перевод'],['image','Изображение']].map(([k,t])=>action('cloud',t,k)).join('')}</div><img hidden id="ev-generated" alt="Предпросмотр" style="width:100%"><button class="btn" hidden id="ev-attach">Добавить к посту</button></div>`
+ }
+ async function transcribe(rd){
+  const v=$('#sh video');if(!v||!v.duration||v.duration>65)throw Error('Поддерживается ролик до 65 секунд');
+  const audio=new AudioContext();
+  try{
+   const decoded=await audio.decodeAudioData(await rd.file.arrayBuffer());
+   const context=new OfflineAudioContext(1,Math.ceil(16000*decoded.duration),16000),source=context.createBufferSource();
+   source.buffer=decoded;source.connect(context.destination);source.start();
+   const samples=(await context.startRendering()).getChannelData(0),data=new Uint8Array(44+samples.length*2),view=new DataView(data.buffer);
+   const write=(i,s)=>data.set(new TextEncoder().encode(s),i);
+   write(0,'RIFF');write(8,'WAVEfmt ');write(36,'data');
+   for(const [offset,n] of [[4,data.length-8],[16,16],[24,16000],[28,32000],[40,data.length-44]])view.setUint32(offset,n,true);
+   for(const [offset,n] of [[20,1],[22,1],[32,2],[34,16]])view.setUint16(offset,n,true);
+   samples.forEach((x,i)=>view.setInt16(44+2*i,Math.max(-1,Math.min(1,x))*32767,true));
+   let raw='';for(let i=0;i<data.length;i+=16384)raw+=String.fromCharCode(...data.subarray(i,i+16384));
+   const out=await cloud('speech',{audio:btoa(raw)});
+   if(out?.cues&&v.isConnected){rd.cut={start:0,end:0,...rd.cut,cues:out.cues};toast('Субтитры готовы · '+out.cues.length)}
+  }finally{audio.close()}
+ }
+ // Optional 360p variant. Recording is local, in real time, with the original kept intact.
+ const encodeSupport=()=>!!(window.MediaRecorder?.isTypeSupported?.('video/webm;codecs=vp8,opus')&&HTMLCanvasElement.prototype.captureStream&&window.AudioContext);
+ async function encode(rd,button){
+  const v=$('#sh video');if(!v||!v.duration||v.duration>90)throw Error('Выберите видео до 90 секунд');
+  const c=document.createElement('canvas'),g=c.getContext('2d'),scale=Math.min(1,640/Math.max(v.videoWidth,v.videoHeight));
+  c.width=Math.max(2,2*Math.round(v.videoWidth*scale/2));c.height=Math.max(2,2*Math.round(v.videoHeight*scale/2));
+  const draw=()=>g.drawImage(v,0,0,c.width,c.height);
+  const original=v.ontimeupdate,submit=$('[data-a=pubreel]');submit.disabled=true;v.ontimeupdate=null;v.loop=false;v.currentTime=0;
+  const audio=new AudioContext(),sink=audio.createMediaStreamDestination(),muted=v.muted;
+  let source=sink.stream,stream,interval,rec,stop;
+  try{
+   audio.createMediaElementSource(v).connect(sink);v.muted=false;
+   await audio.resume();draw();stream=c.captureStream(24);
+   for(const track of source.getAudioTracks())stream.addTrack(track);
+   rec=new MediaRecorder(stream,{mimeType:'video/webm;codecs=vp8,opus',videoBitsPerSecond:540000,audioBitsPerSecond:64000});
+   const chunks=[];
+   await new Promise((resolve,reject)=>{
+    rec.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};
+    rec.onstop=resolve;rec.onerror=()=>reject(Error('Сжатие прервано'));
+    rec.start(500);v.play().catch(reject);const began=Date.now();
+    stop=()=>{if(rec.state!=='inactive')rec.stop()};
+    v.onended=stop;
+    interval=setInterval(()=>{
+     if(!v.isConnected||!$('#sh.open')||document.hidden||Date.now()-began>100000){reject(Error('Сжатие прервано'));return}
+     draw();button.textContent='Сжатие · '+Math.floor(100*v.currentTime/v.duration)+'%'
+    },42)
+   });
+   const variant=new Blob(chunks,{type:'video/webm'});
+   if(!variant.size)throw Error('Нет данных кодировщика на этом устройстве');
+   if(variant.size>=rd.file.size)throw Error('Оригинал уже достаточно компактный');
+   rd.low=variant;button.textContent='Готово · '+(variant.size/1048576).toFixed(1)+' МБ'
+  }finally{
+   clearInterval(interval);stop?.();v.onended=null;v.ontimeupdate=original;v.muted=muted;audio.close();
+   for(const s of [source,stream])s?.getTracks().forEach(t=>t.stop());
+   if(v.isConnected&&$('#sh.open')){const preview=v.cloneNode();preview.loop=true;preview.muted=true;v.replaceWith(preview);bindEdit(rd);preview.play().catch(()=>{})}
+   if(!rd.low)button.textContent='Создать экономичную версию';submit.disabled=false
+  }
+ }
+ function videoSrc(r){
+  const n=navigator.connection;
+  return r.low&&document.createElement('video').canPlayType('video/webm;codecs="vp8,opus"')&&(S.settings.dataSaver||n?.saveData||['slow-2g','2g','3g'].includes(n?.effectiveType))?r.low:r.vid
+ }
+
+
  function reelEdit(rd){
   if(rd.type!=='v')return '';
   const c=rd.cut||{};
-  return `<div class="ev-form"><b>Монтаж при просмотре</b><small>Исходный ролик загружается целиком. Таймкоды управляют просмотром в Nuo.</small><div class="ev-grid"><label>Начало, с<input id="ev-from" type="number" min="0" value="${Number(c.start)||0}"></label><label>Конец, с<input id="ev-until" type="number" min="0" value="${Number(c.end)||''}" placeholder="Весь"></label></div><label>Подпись на видео<input id="ev-subtitle" maxlength="140" value="${esc(c.caption)}"></label><label>Фильтр<select id="ev-filter">${['Оригинал','Кино','Моно','Яркий'].map((s,i)=>`<option value="${i}" ${c.filter===i?'selected':''}>${s}</option>`).join('')}</select></label></div>`
+  return `<div class="ev-form"><b>Монтаж при просмотре</b><small>Исходный ролик загружается целиком. Таймкоды управляют просмотром в Nuo.</small><div class="ev-grid"><label>Начало, с<input id="ev-from" type="number" min="0" value="${Number(c.start)||0}"></label><label>Конец, с<input id="ev-until" type="number" min="0" value="${Number(c.end)||''}" placeholder="Весь"></label></div><label>Подпись на видео<input id="ev-subtitle" maxlength="140" value="${esc(c.caption)}"></label>${cloudAvailable?action('subtitles','Распознать речь · OpenAI'):''}${encodeSupport()?action('encode','Создать экономичную версию')+note('До 90 с · держите окно открытым до конца видео. На медленной сети Nuo выберет меньший файл.') : ''}<label>Фильтр<select id="ev-filter">${['Оригинал','Кино','Моно','Яркий'].map((s,i)=>`<option value="${i}" ${c.filter===i?'selected':''}>${s}</option>`).join('')}</select></label></div>`
  }
  function bindEdit(rd){
   const v=$('#sh video');if(!v||!$('#ev-from'))return;
-  const change=()=>{rd.cut={start:Math.max(0,+$('#ev-from').value),end:Math.max(0,+$('#ev-until').value),caption:$('#ev-subtitle').value,filter:+$('#ev-filter').value};v.style.filter=filter(rd.cut);if(v.duration&&rd.cut.start<v.duration)v.currentTime=rd.cut.start};
+  actions.encode=(id,b)=>encode(rd,b);actions.subtitles=()=>transcribe(rd);
+  const change=()=>{rd.cut={...rd.cut,start:Math.max(0,+$('#ev-from').value),end:Math.max(0,+$('#ev-until').value),caption:$('#ev-subtitle').value,filter:+$('#ev-filter').value};v.style.filter=filter(rd.cut);if(v.duration&&rd.cut.start<v.duration)v.currentTime=rd.cut.start};
   for(const el of document.querySelectorAll('#sh .ev-form input,#sh .ev-form select'))el.oninput=change;
   v.ontimeupdate=()=>{const c=rd.cut;if(c&&c.end>c.start&&v.currentTime>=c.end&&c.start<v.duration)v.currentTime=c.start};
  }
  function filter(c){return ['none','sepia(.3) contrast(1.12)','grayscale(1)','saturate(1.55)'][Number(c?.filter)]||'none'}
- return {actions,run,sync,cleanup,ready,gate,forget,authSlots,slot,observe,ribbon,nextButton,profileForm,profileHeader,profileTools,readProfile,pinLine,story,notify,presence,composeExtras,bindCompose,reelEdit,bindEdit,filter,promoted,
+ return {actions,run,sync,cleanup,ready,gate,forget,authSlots,slot,observe,ribbon,nextButton,profileForm,profileHeader,profileTools,readProfile,pinLine,story,notify,presence,composeExtras,bindCompose,reelEdit,bindEdit,filter,videoSrc,promoted,
   online:id=>state.online?.includes(who(id)),frame:id=>state.frames?.includes(who(id)),
   visit:id=>{if(id!=='me'&&S.settings.online&&idOK(id))rpc('visit',{id}).catch(()=>{})},
   get state(){return state},get premium(){return premium()}

@@ -6,7 +6,7 @@
 <title>Nuo — социальная сеть</title>
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="icon" href="/nuo-icon.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="/nuo-icon.svg">
+<link rel="apple-touch-icon" href="/pwa/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Nuo">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -515,7 +515,7 @@ label.bgb{display:grid;place-items:center;background:rgb(255 255 255/.12);cursor
 .aet .chip.on{color:#fff}
 </style>
 <div id="ae"></div>
-<div id="lv"></div><div id="auth"></div><div id="boot"><div class="spin"></div></div><div id="call"></div><div id="pe"></div><div id="ob"></div>
+<div id="lv"></div><div id="auth"></div><div id="boot"><img src="/nuo-icon.svg" alt="Nuo" width="68" height="68"></div><div id="call"></div><div id="pe"></div><div id="ob"></div>
 <style>
 [hidden]{display:none!important}
 .car{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;height:100%;scrollbar-width:none}
@@ -998,7 +998,7 @@ function sugg(){const ids=Object.keys(S.users).filter(id=>!S.blocked.includes(id
  return `<section class="sug"><h3>Рекомендуемые авторы</h3><div class="sugr">${ids.map(id=>{const u=U(id);return `<div class="sc">${av(id,64)}<b data-a="prof" data-u="${id}">${esc(u.name)}</b><small>${fmt(u.fol)} подписчиков</small><button class="btn" data-a="follow" data-u="${id}">Подписаться</button></div>`}).join('')}</div></section>`}
 
 function reels(){const visible=S.reels.filter(vis);if(!visible.length)return `<div class="empty nuo-reels-empty"><b>Пока нет рилсов</b>Добавьте первое видео<button class="btn" data-a="newreel">Создать рилс</button></div>`;return `<div class="reels" id="rl">${visible.map((r,i)=>{const u=U(r.u),f=S.following.includes(r.u);return `<section class="reel" data-id="${r.id}">${r.remixOf&&findP(r.remixOf)?`<div class="split"><div>${reelVis(findP(r.remixOf))}</div><div>${reelVis(r)}</div></div>`:reelVis(r)}<div class="media" data-a="dbl" style="position:absolute;inset:0;background:none;aspect-ratio:auto"><div class="burst">${ic('spark',120,1.2).replace('fill="none"','fill="#fff"')}</div></div>
- ${r.cut?.caption?`<div class="ev-subs">${esc(r.cut.caption)}</div>`:''}<div class="rcap"><div class="ru"><button data-a="prof" data-u="${r.u}">${av(r.u,38)}</button><span data-a="prof" data-u="${r.u}">${esc(u.handle)}${vf(r.u)}</span>${r.u!=='me'?`<button class="btn" data-a="follow" data-u="${r.u}">${f?'Вы подписаны':'Подписаться'}</button>`:''}</div><p>${r.remixOf&&findP(r.remixOf)?`<b>Ремикс · @${esc(U(findP(r.remixOf).u).handle)}</b><br>`:''}${rich(r.text)}</p><div class="rmus">${ic('music',16)} ${esc(r.music)}</div></div>
+ ${r.cut?.caption&&!r.cut?.cues?.length?`<div class="ev-subs">${esc(r.cut.caption)}</div>`:''}<div class="rcap"><div class="ru"><button data-a="prof" data-u="${r.u}">${av(r.u,38)}</button><span data-a="prof" data-u="${r.u}">${esc(u.handle)}${vf(r.u)}</span>${r.u!=='me'?`<button class="btn" data-a="follow" data-u="${r.u}">${f?'Вы подписаны':'Подписаться'}</button>`:''}</div><p>${r.remixOf&&findP(r.remixOf)?`<b>Ремикс · @${esc(U(findP(r.remixOf).u).handle)}</b><br>`:''}${rich(r.text)}</p><div class="rmus">${ic('music',16)} ${esc(r.music)}</div></div>
  <div class="rside"><button data-a="like" class="${r.liked?'on':''}"><span>${'<svg width="26" height="26" viewBox="0 0 24 24" fill="'+(r.liked?'currentColor':'none')+'" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8Z"/></svg>'}</span><span>${fmt(r.likes)}</span></button><button data-a="cmt"><span>${ic('cmt',26)}</span><span>${fmt(r.comments.length)}</span></button><button data-a="rep" class="${r.reposted?'on':''}"><span>${ic('rep',26)}</span><span>${fmt(r.reposts)}</span></button><button data-a="share"><span>${ic('share',26)}</span><span>Поделиться</span></button></div>
  <div class="nuo-reel-tools">${r.vid?`<button data-a="mute" aria-label="Звук"><span>${ic('vol',20)}</span></button>`:r.mus!=null?`<button data-a="rmus" aria-label="Звук"><span>${ic('music',20)}</span></button>`:''}<button data-a="reeloptions" aria-label="Управление рилсом">⋯</button></div>${r.vid?'<button class="nuo-playstate" data-a="reelplay" aria-label="Управление воспроизведением">Загрузка…</button>':''}<div class="rbar"><i></i></div></section>`}).join('')}</div>`}
 
@@ -1417,7 +1417,7 @@ function setupReels(){
  v.addEventListener('playing',()=>{v.classList.add('nuo-ready');delete v.dataset.failed;status('',true)});
  v.addEventListener('waiting',()=>status('Загрузка…'));
  v.addEventListener('pause',()=>{if(v.readyState>=2)status('▶')});
- v.addEventListener('error',()=>{v.dataset.failed='1';status('Повторить')});
+ v.addEventListener('error',()=>{if(v.dataset.high&&v.dataset.high!==v.dataset.vid){v.dataset.vid=v.dataset.high;v.removeAttribute('src');if(v.dataset.active)play(v);return}v.dataset.failed='1';status('Повторить')});
  RIO.observe(v);syncReelSound(v);
   const section=v.closest('.reel'),bar=section?.querySelector('.rbar i');
   if(!bar||section.querySelector('video')!==v)return;
@@ -1593,7 +1593,7 @@ function closeSh(){EV.cleanup();if(MO){MO.st?.getTracks().forEach(x=>x.stop());M
 let CRP=null;
 function comments(p){const own=p.u==='me',lim=own?'all':U(p.u).raw?.comments||'all',all=p.comments.map((c,i)=>({c,i})).filter(x=>okC(x.c)),tops=all.filter(x=>x.c.r==null),kids=i=>all.filter(x=>x.c.r===i);CRP=null;
  const one=(x,sub)=>`<div class="cm ${sub?'sub':''}">${av(x.c.u,sub?28:36)}<p><b>${esc(U(x.c.u).name)}</b>${x.c.echo?(x.c.echo.v?`<video class="ecv" data-blob="${esc(x.c.echo.k)}" playsinline loop data-a="vtog"></video>`:voiceHTML(x.c.echo)):rich(x.c.t)}<small>${ago(x.c.time)}${x.c.echo?' · эхо':''} · <button class="crb" data-a="creply" data-i="${sub?x.c.r:x.i}" data-n="${esc(U(x.c.u).name.split(' ')[0])}">Ответить</button>${x.c.u!=='me'&&x.c.id?` · <button class="crb" data-ev="report" data-id="${esc(x.c.id)}" data-type="comment">Жалоба</button>`:''}</small></p></div>`;
- openSh(`<h4>Комментарии · ${all.length}</h4>${own&&lim!=='all'?`<div class="gl" style="justify-content:center;--h:42">${ic('lock',14,2.2)} Комментировать могут: ${lim==='fol'?'только подписчики':'никто'}</div>`:''}<div class="sbody" id="cl">${tops.map(x=>one(x)+kids(x.i).map(y=>one(y,1)).join('')).join('')||'<div class="empty" style="padding:30px"><b>Будьте первым</b>Напишите или ответьте эхом</div>'}</div><div class="crp" id="crp" hidden></div><form class="cin" id="cmf" data-id="${p.id}" style="border-radius:0"><button type="button" class="cb" data-a="echo" data-k="a" aria-label="Эхо голосом">${ic('mic',22)}</button><button type="button" class="cb" data-a="echo" data-k="v" aria-label="Эхо видео-кружком">${ic('circle',22)}</button><input id="cmi" placeholder="Комментарий… @имя" autocomplete="off"><button class="btn" aria-label="Отправить">${ic('send',22,2.4)}</button></form>`);hyd()}
+ openSh(`<h4>Комментарии · ${all.length}</h4>${!own&&lim!=='all'?`<div class="gl" style="justify-content:center;--h:42">${ic('lock',14,2.2)} Комментировать могут: ${lim==='fol'?'только подписчики':'никто'}</div>`:''}<div class="sbody" id="cl">${tops.map(x=>one(x)+kids(x.i).map(y=>one(y,1)).join('')).join('')||'<div class="empty" style="padding:30px"><b>Будьте первым</b>Напишите или ответьте эхом</div>'}</div><div class="crp" id="crp" hidden></div><form class="cin" id="cmf" data-id="${p.id}" style="border-radius:0"><button type="button" class="cb" data-a="echo" data-k="a" aria-label="Эхо голосом">${ic('mic',22)}</button><button type="button" class="cb" data-a="echo" data-k="v" aria-label="Эхо видео-кружком">${ic('circle',22)}</button><input id="cmi" placeholder="Комментарий… @имя" autocomplete="off"><button class="btn" aria-label="Отправить">${ic('send',22,2.4)}</button></form>`);hyd()}
 function share(p){if(!p)return;const ids=[...new Set([...Object.keys(S.chats),...S.following])];
  openSh(`<h4>Поделиться</h4><div class="shr">${ids.map(id=>`<button data-a="sendp" data-u="${id}" data-id="${p.id}">${av(id,54)}<span>${esc(U(id).name.split(' ')[0])}</span></button>`).join('')}</div><div class="acts">${typeof navigator.share==='function'?`<button data-a="nativepostshare" data-id="${p.id}">${ic('share',20)} Другие приложения</button>`:''}<button data-a="quote" data-id="${p.id}">${ic('quote',20)} Цитировать</button><button data-a="copy" data-id="${p.id}">${ic('link',20)} Ссылка</button><button data-a="rep" data-id="${p.id}">${ic('rep',20)} ${p.reposted?'Отменить репост':'Репост'}</button></div>`)}
 function D0(){return{text:'',aura:'Вдохновение',imgs:[],g:'',flt:'none',poll:null,tags:[],aud:'all',caps:0,sched:''}}
@@ -1641,7 +1641,7 @@ function reelComposer(){openSh(`<h4>Создать</h4>${kindSeg('reel')}<div cl
  <div class="field">Музыка<input id="rm" placeholder="Оригинальный звук" value="${esc(rd.music)}" maxlength="60"></div><div class="chips">${MUS.map((x,i)=>`<button class="chip ${rd.mus===i?'on':''}" style="--h:14" data-a="rdmus" data-i="${i}">${ic('music',14,2.2)} ${x[0]}</button>`).join('')}</div>
  <div style="padding:0 16px"><button class="btn w" style="height:50px" data-a="pubreel">Опубликовать рилс</button></div></div>`);
  EV.bindEdit(rd);$('#rt').oninput=e=>rd.text=e.target.value;$('#rm').oninput=e=>rd.music=e.target.value;
- $('#rf').onchange=e=>{const f=e.target.files[0];if(!f)return;if(f.type.startsWith('video')){if(f.size>52428800){toast('Видео больше 50 МБ');return}delete rd.cut;rd.file=f;rd.type='v';rd.url=URL.createObjectURL(f);reelComposer()}else readImg(f,u=>{delete rd.cut;rd.file=null;rd.type='i';rd.url=u;reelComposer()})}}
+ $('#rf').onchange=e=>{const f=e.target.files[0];if(!f)return;if(f.type.startsWith('video')){if(f.size>52428800){toast('Видео больше 50 МБ');return}delete rd.low;delete rd.cut;rd.file=f;rd.type='v';rd.url=URL.createObjectURL(f);reelComposer()}else readImg(f,u=>{delete rd.low;delete rd.cut;rd.file=null;rd.type='i';rd.url=u;reelComposer()})}}
 const BGS=['linear-gradient(160deg,#ffb21f,#ff4d2e 55%,#d81b60)','linear-gradient(160deg,#2fe3c3,#0f7a6c)','linear-gradient(160deg,#fff3b0,#ffc531)','linear-gradient(160deg,#0b486b,#f56217)','linear-gradient(160deg,#2b2b2e,#57575c)','linear-gradient(160deg,#fbe9d7,#f6b8b8)'];
 const FONTS=[["'Unbounded'",800,'normal','Плакат'],["'Manrope'",800,'normal','Чистый'],["'Lora'",600,'italic','Курсив']];
 const fst=i=>{const f=FONTS[i]||FONTS[0];return `font-family:${f[0]},sans-serif;font-weight:${f[1]};font-style:${f[2]}`};
@@ -1883,7 +1883,7 @@ document.addEventListener('click',async e=>{const t=e.target.closest('[data-a]')
  case 'nuorefresh':{if(t.disabled||RF)break;t.disabled=true;const ok=await refresh(true);if(t.isConnected)t.disabled=false;toast(ok?'Лента обновлена':'Не удалось обновить ленту');break;}
  case 'newreel':reelComposer();break;
  case 'pubreel':{if(!rd.url){toast('Добавьте видео или фото');break}if(rd.cut&&((rd.cut.end&&rd.cut.end<=rd.cut.start)||rd.cut.start>=$('#sh video')?.duration)){toast('Проверьте таймкоды');break}t.disabled=true;const id='r'+Date.now(),r={id,u:'me',cut:rd.cut,mus:rd.mus,remixOf:rd.remix,text:rd.text.trim(),music:rd.music.trim()||'Оригинальный звук — '+S.me.handle,seed:Date.now()%9999,likes:0,comments:[],reposts:0,time:Date.now()};
-  toast('Загружаем рилс...');try{if(rd.type==='v'){r.vid=await upl(rd.file,!!S.me.priv);VURL[r.vid]=rd.url}else r.img=await upl(rd.url,!!S.me.priv);await API.reel(r)}catch(e){t.disabled=false;fail(e,'Рилс не загружен');break}
+  toast('Загружаем рилс...');try{if(rd.type==='v'){r.vid=await upl(rd.file,!!S.me.priv);if(rd.low)r.low=await upl(rd.low,!!S.me.priv);VURL[r.vid]=rd.url}else r.img=await upl(rd.url,!!S.me.priv);await API.reel(r)}catch(e){t.disabled=false;fail(e,'Рилс не загружен');break}
   S.reels.unshift(r);rd={file:null,url:'',type:'',text:'',music:''};save();go('reels');toast('Рилс опубликован');break}
  case 'mute':{const v=t.closest('.reel').querySelector('video');if(v){v.muted=!v.muted;v.dataset.soundBlocked='';syncReelSound(v);if(!v.muted)v.play().catch(()=>{})}break}
  case 'newaura':auraEditor();break;
@@ -1942,7 +1942,7 @@ const MUS=[['Утренний свет',[60,64,67,72]],['Ночной город
 let AC=null,MI=null,MG=null;
 function playMus(i){try{const ch=MUS[i]?.[1];if(!ch)return;stopMus();AC=AC||new (window.AudioContext||window.webkitAudioContext)();AC.resume();MG=AC.createGain();MG.gain.value=.12;MG.connect(AC.destination);const g0=MG;let k=0;const step=()=>{if(MG!==g0)return;const t=AC.currentTime,n=ch[k%ch.length]+(k%8>=4?12:0),o=AC.createOscillator(),g=AC.createGain();o.type='triangle';o.frequency.value=440*2**((n-69)/12);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.6,t+.02);g.gain.exponentialRampToValueAtTime(.001,t+.5);o.connect(g).connect(g0);o.start(t);o.stop(t+.55);if(k%4===0){const b=AC.createOscillator(),bg=AC.createGain();b.type='sine';b.frequency.value=440*2**((ch[0]-81)/12);bg.gain.setValueAtTime(.5,t);bg.gain.exponentialRampToValueAtTime(.001,t+1.1);b.connect(bg).connect(g0);b.start(t);b.stop(t+1.2)}k++};step();MI=setInterval(step,300)}catch(e){}}
 function stopMus(){clearInterval(MI);MI=null;if(MG){try{MG.gain.setTargetAtTime(0,AC.currentTime,.05)}catch(e){}MG=null}}
-function reelVis(r){return r.vid?`<video style="filter:${EV.filter(r.cut)}" data-vid="${esc(r.vid)}" playsinline loop preload="metadata"></video>`:r.img?`<div class="bgart"><img ${mediaSrc(r.img)} style="width:100%;height:100%;object-fit:cover" alt=""></div>`:`<div class="bgart">${art(r.seed,1)}</div>`}
+function reelVis(r){return r.vid?`<video style="filter:${EV.filter(r.cut)}" data-vid="${esc(EV.videoSrc(r))}" data-high="${esc(r.vid)}" playsinline loop preload="metadata"></video>`:r.img?`<div class="bgart"><img ${mediaSrc(r.img)} style="width:100%;height:100%;object-fit:cover" alt=""></div>`:`<div class="bgart">${art(r.seed,1)}</div>`}
 function dualHTML(x){const im=(src,sd)=>src?`<img ${mediaSrc(src)} alt="">`:`<div class="dsv">${art(sd||7)}</div>`;return `<div class="dual"><div class="d1">${im(x.a,x.seedA)}</div><div class="d2" data-a="swapd">${im(x.b,x.seedB)}</div>${x.late?'<span class="late">с опозданием</span>':''}</div>`}
 function quoteHTML(id){const q=findP(id);if(!q)return '<div class="qt">Пост удалён</div>';const has=q.dual||!(q.noart&&!q.img&&!q.imgs?.length);return `<div class="qt" data-a="open" data-id="${q.id}">${has?`<span class="qtm">${media(q)}</span>`:''}<span class="tx"><b>${esc(U(q.u).name)}</b> <small>@${esc(U(q.u).handle)}</small><br>${esc((q.text||'').slice(0,140))}</span></div>`}
 function threadLink(p){const rt=p.thread||p.id,n=S.posts.filter(x=>(x.id===rt||x.thread===rt)&&vis(x)).length;return n>1?`<button class="thl" data-a="thread" data-id="${rt}">${ic('rep',14,2.4)} Тред · ${n} ${n<5?'поста':'постов'}</button>`:''}
@@ -2516,7 +2516,7 @@ const LKEYS=Object.keys(emptyLocal());
 function emptyS(){return{...emptyLocal(),v2:1,v3:1,v4:1,me:{id:'me',name:'',handle:'',bio:'',h:14,img:'',fol:0,ing:0,shop:[],hl:[]},users:{},following:[],posts:[],reels:[],auras:{},reposts:[],chats:{},gchats:{},notifs:[],groups:{},blocked:[],close:[],reqs:[],lives:[]}}
 function mapPost(r){const x=r.extra||{},md=r.media||[],t=Date.parse(r.publish_at);
  const p={id:r.id,u:cid(r.author),text:r.text||'',aura:r.aura||undefined,seed:hseed(r.id),likes:0,liked:false,comments:[],reposts:0,reposted:false,time:t,_x:x};
- if(r.kind==='reel'){Object.assign(p,{cut:x.cut,music:x.music||'Оригинальный звук',mus:x.mus,remixOf:x.remixOf});if(x.v)p.vid=md[0];else if(md[0])p.img=md[0];return p}
+ if(r.kind==='reel'){Object.assign(p,{cut:x.cut,music:x.music||'Оригинальный звук',mus:x.mus,remixOf:x.remixOf});if(x.v){p.vid=md[0];p.low=md[1]}else if(md[0])p.img=md[0];return p}
  Object.assign(p,{imgs:md,song:x.song,category:x.category,excl:x.excl===true,noart:!md.length&&!x.dual,flt:x.flt,quote:x.quote,co:x.co?cid(x.co):undefined,loc:x.loc,thread:x.thread,dual:x.dual,tags:(x.tags||[]).map(cid),promo:x.promo,g:r.group_id||undefined,aud:r.audience==='close'?'close':undefined,openAt:r.open_at?Date.parse(r.open_at):undefined,sched:t>Date.now()||undefined,super:S.superPost===r.id&&S.superDay===today()?1:undefined});
  if(x.poll)p.poll={opts:x.poll.map(o=>({t:String(o),v:0})),voted:null};return p}
 function mapMsg(r,key){const m={...(r.body||{})};['u','rd','exp','id','f','time'].forEach(k=>delete m[k]);Object.assign(m,{id:r.id,f:cid(r.sender),time:Date.parse(r.created_at)});if(r.expires_at)m.exp=Date.parse(r.expires_at);if(m.f!=='me'&&m.time>(S.lastRead[key]||0))m.u=1;return m}
@@ -2631,7 +2631,7 @@ const API={
   m.id=found.id;delete m.pending;delete m.sendFailed;nuoPending(key,m,true);save();if(V.v==='chat'&&V.chat===key)nuoActivityRefresh();
  }catch(e){m.pending=true;m.sendFailed=true;nuoPending(key,m);save();fail(e,'Сообщение не отправлено')}finally{nuoUpdateBubble(key,m)}},
  async aura(a){try{const data={...a};delete data.time;delete data.sid;if(data.img)data.img=await upl(data.img,!!a.close||!!S.me.priv);if(data.img)a.img=data.img;const r=await q(sb.from('auras').insert({author:MYID,data:JSON.parse(JSON.stringify(data))}).select('id').single());a.sid=r.id;return true}catch(e){fail(e,'Аура не опубликована');return false}},
- async reel(r){const x=JSON.parse(JSON.stringify({cut:r.cut,music:r.music,mus:r.mus,remixOf:isSrv(r.remixOf)?r.remixOf:undefined,v:!!r.vid}));const d2=await q(sb.from('posts').insert({author:MYID,kind:'reel',text:r.text||'',media:[r.vid||r.img].filter(Boolean),extra:x}).select('id').single());r.id=d2.id},
+ async reel(r){const x=JSON.parse(JSON.stringify({cut:r.cut,music:r.music,mus:r.mus,remixOf:isSrv(r.remixOf)?r.remixOf:undefined,v:!!r.vid}));const d2=await q(sb.from('posts').insert({author:MYID,kind:'reel',text:r.text||'',media:[r.vid||r.img,r.low].filter(Boolean),extra:x}).select('id').single());r.id=d2.id},
  async profile(){try{const me=S.me;if(me.img instanceof Blob||me.img&&/^(data|blob):/.test(me.img))me.img=await upl(me.img);for(const it of me.shop||[])if(it.img&&it.img.startsWith('data:'))it.img=await upl(it.img);for(const h of me.hl||[])for(const it of h.items)if(it.img&&it.img.startsWith('data:'))it.img=await upl(it.img);
   await q(sb.from('profiles').update({name:me.name,handle:me.handle,bio:me.bio||'',hue:me.h|0,avatar_url:me.img||null,private:!!S.settings.priv,extra:JSON.parse(JSON.stringify({...me.raw,comments:S.settings.cmt,creator:!!S.settings.creator,status:me.status,cover:me.cover,song:me.song,biz:me.biz,pinned:me.pinned,hl:me.hl,shop:me.shop}))}).eq('id',MYID));return true}catch(e){fail(e,e.code==='23505'?'Это имя пользователя уже занято':e.code==='23514'?'Имя пользователя: 3–24 символа, латиница, цифры, точка или _':'Профиль не сохранён');return false}},
  async join(g){try{if(g.joined)await q(sb.from('group_members').insert({group_id:g.id,user_id:MYID}));else await q(sb.from('group_members').delete().eq('group_id',g.id).eq('user_id',MYID))}catch(e){fail(e)}},
@@ -2829,7 +2829,8 @@ async function start(user){if(STARTED)return;STARTED=1;MYID=user.id;
 function openNuoLink(){if(new URLSearchParams(location.search).get('incoming')==='1'){nuoPollCalls();return}const params=new URLSearchParams(location.search),pid=params.get('p'),handle=params.get('u');if(pid){const p=findP(pid);if(!p||!vis(p)){toast('Публикация недоступна');return}if(S.reels.includes(p)){go('reels');requestAnimationFrame(()=>[...document.querySelectorAll('.reel')].find(x=>x.dataset.id===p.id)?.scrollIntoView({block:'start',behavior:'instant'}))}else openSh('<div class="sbody">'+postHTML(p)+'</div>')}else if(handle){const id=byH(handle.replace(/^@/,''));if(id&&!S.blocked.includes(id))go('profile',{prof:id,ptab:'posts'});else toast('Профиль недоступен')}}
 const EV=window.createEvolution({
  $,esc,ic,av,U,S,V,save,q,toast,openSh,closeSh,go,render,refresh,findP,vis,when,ago,API,readImg,MUS,playMus,stopMus,allPosts,postHTML,nuoWarmTurn,
- get db(){return sb},get uid(){return MYID},compose,reelComposer,auraEditor,unreadFor,intBoost,upl,menuMessage:nuoMenuMessage,
+ anon:SBKEY,get db(){return sb},get uid(){return MYID},compose,reelComposer,auraEditor,unreadFor,intBoost,upl,menuMessage:nuoMenuMessage,
+ attach(src){if(draft.imgs.length>=10){toast('Лимит фотографий');return}draft.imgs.push(src);compose()},
  listing(k){draft.category=k;compose()},
  insert(s){draft.text=s;compose()},
  archive(a){if(!a)return;closeSh();AQ=[{a,u:'me',hl:'Архив'}];AI=0;$('#av').classList.add('open');showAura()},
@@ -2883,10 +2884,11 @@ if(!sb){$('#boot').classList.remove('open');toast('Не удалось загр�
    return [el.tagName,el.getAttribute('src')||'',el.getAttribute('href')||'',el.getAttribute('content')||'',el.textContent].join('\u001f');
   }).join('\u001e');
  }
- const current=signature(document);
+ let current=null;
+ document.addEventListener('DOMContentLoaded',()=>{current=signature(document)},{once:true});
  let etag=null,busy=false,available=false,notice=null,last=0;
  function show(){
-  if(notice||!available||document.hidden)return;
+  if(notice||!available||document.hidden||document.querySelector('#sh.open,#av.open,#call.open,#ev-stage,#ev-guard'))return;
   notice=document.createElement('aside');
   notice.setAttribute('role','status');
   notice.setAttribute('aria-live','polite');
@@ -2902,7 +2904,7 @@ if(!sb){$('#boot').classList.remove('open');toast('Не удалось загр�
   notice.append(text,update,dismiss);document.body.append(notice);
  }
  async function check(force=false){
-  if(busy||document.hidden||!navigator.onLine)return;
+  if(!current||busy||document.hidden||!navigator.onLine)return;
   if(!force&&Date.now()-last<INTERVAL)return;
   if(available){show();last=Date.now();return}
   busy=true;last=Date.now();

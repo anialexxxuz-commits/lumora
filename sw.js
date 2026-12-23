@@ -1,6 +1,6 @@
 // Nuo service worker: cache only the public app shell, never private/API responses.
-const CACHE = 'nuo-shell-evo-v1';
-const SHELL = ['/', '/supabase.min.js', '/manifest.webmanifest', '/nuo-icon.svg', '/evolution/app.js', '/evolution/ui.css', '/evolution/qrcode.js'];
+const CACHE = 'nuo-shell-evo-v2';
+const SHELL = ['/', '/supabase.min.js', '/manifest.webmanifest', '/nuo-icon.svg', '/pwa/icon-192.png', '/pwa/icon-512.png', '/pwa/apple-touch-icon.png', '/evolution/app.js', '/evolution/ui.css', '/evolution/qrcode.js'];
 const SHELL_PATHS = new Set(SHELL);
 
 self.addEventListener('install', event => {
@@ -42,7 +42,7 @@ self.addEventListener('push',e=>{
  const call=typeof p.tag==='string'&&p.tag.startsWith('call-');
  const title=String(p.title||'Nuo').slice(0,100);
  const body=String(p.body||'Новое уведомление').slice(0,160);
- e.waitUntil(self.registration.showNotification(title,{body,icon:'/nuo-icon.svg',tag:String(p.tag||'nuo').slice(0,100),data:{call},renotify:call,timestamp:Date.now()}));
+ e.waitUntil(self.registration.showNotification(title,{body,icon:'/pwa/icon-192.png',tag:String(p.tag||'nuo').slice(0,100),data:{call},renotify:call,timestamp:Date.now()}));
 });
 self.addEventListener('notificationclick',e=>{
  e.notification.close();
